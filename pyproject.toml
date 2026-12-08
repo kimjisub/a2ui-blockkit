@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "a2ui-blockkit"
+version = "0.1.0"
+description = "Render A2UI v1.0 (Agent-to-UI) surfaces as Slack Block Kit and route interactions back to the agent. Framework-agnostic."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Jisub Kim" }]
+requires-python = ">=3.11"
+keywords = ["a2ui", "slack", "block-kit", "agents", "generative-ui", "mcp"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Communications :: Chat",
+]
+# The core has no runtime dependencies (standard library only).
+dependencies = []
+
+[project.optional-dependencies]
+slack = ["slack_sdk>=3.33,<4"]
+bolt = ["slack_bolt>=1.21,<2", "slack_sdk>=3.33,<4", "aiohttp>=3.9,<4"]
+mcp = ["mcp>=1.2,<2", "slack_sdk>=3.33,<4", "aiohttp>=3.9,<4"]
+dev = ["pytest>=8,<10"]
+
+[project.urls]
+Homepage = "https://github.com/kimjisub/a2ui-blockkit"
+Issues = "https://github.com/kimjisub/a2ui-blockkit/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+a2ui_blockkit = ["catalogs/*.json", "prompts/*.md", "_vendor/LICENSE-APACHE-2.0", "_vendor/README.md", "py.typed"]
