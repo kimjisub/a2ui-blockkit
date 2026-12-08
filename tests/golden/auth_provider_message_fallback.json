@@ -1,0 +1,30 @@
+{
+  "text": "GitHub: not connected",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "🔌 *GitHub* — not connected"
+      }
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "button",
+          "action_id": "a2ui:btn:root",
+          "text": {
+            "type": "plain_text",
+            "text": "Connect",
+            "emoji": true
+          },
+          "value": "{\"c\":\"root\",\"p\":\"\"}",
+          "style": "primary"
+        }
+      ],
+      "block_id": "a2ui:b:act:root"
+    }
+  ],
+  "warnings": []
+}

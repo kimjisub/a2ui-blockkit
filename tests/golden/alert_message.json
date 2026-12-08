@@ -1,0 +1,13 @@
+{
+  "text": "Disk at *91%*",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "⚠️ Disk at _91%_"
+      }
+    }
+  ],
+  "warnings": []
+}

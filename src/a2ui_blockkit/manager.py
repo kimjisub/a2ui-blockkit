@@ -58,8 +58,9 @@ class SurfaceManager:
 
     def __init__(self, client: Union[SlackClient, ClientFactory], *, store: Any = None, sink: Any = None,
                  authorizer: Optional[Callable[[dict, str], Optional[str]]] = None,
-                 throttle_interval: float = 1.0, timeout: float = 30.0):
+                 throttle_interval: float = 1.0, timeout: float = 30.0, streaming: bool = True):
         self._client = client
+        self.streaming = streaming   # Plan / TaskCard roots stream via chat.*Stream when the client can
         self.store = store if store is not None else MemoryStore()
         self.sink = sink
         self.authorizer = authorizer or requester_only
@@ -101,8 +102,34 @@ class SurfaceManager:
         async def update_view(*, view_id, view):
             return await mgr.client_for(team_id).views_update(view_id=view_id, view=view)
 
+        async def push_view(*, trigger_id, view):
+            return await mgr.client_for(team_id).views_push(trigger_id=trigger_id, view=view)
+
+        async def publish_view(*, user_id, view):
+            return await mgr.client_for(team_id).views_publish(user_id=user_id, view=view)
+
+        client = mgr.client_for(team_id)
+        can_stream = self.streaming and all(callable(getattr(client, m, None)) for m in
+                                            ("start_stream", "append_stream", "stop_stream")) \
+            and getattr(client, "supports_streaming", True) is not False
+
+        async def start_stream(*, channel, thread_ts, chunks, task_display_mode="plan", recipient_user_id=None,
+                               recipient_team_id=None):
+            return await mgr.client_for(team_id, channel).start_stream(
+                channel=channel, thread_ts=thread_ts, chunks=chunks, task_display_mode=task_display_mode,
+                recipient_user_id=recipient_user_id, recipient_team_id=recipient_team_id or team_id or None)
+
+        async def append_stream(*, channel, ts, chunks):
+            return await mgr.client_for(team_id, channel).append_stream(channel=channel, ts=ts, chunks=chunks)
+
+        async def stop_stream(*, channel, ts, chunks=None, blocks=None):
+            return await mgr.client_for(team_id, channel).stop_stream(channel=channel, ts=ts, chunks=chunks, blocks=blocks)
+
         return core.SlackOps(post=post, update=update, ephemeral=ephemeral, open_view=open_view,
-                             update_view=update_view)
+                             update_view=update_view, push_view=push_view, publish_view=publish_view,
+                             start_stream=start_stream if can_stream else None,
+                             append_stream=append_stream if can_stream else None,
+                             stop_stream=stop_stream if can_stream else None)
 
     # --- agent -> Slack ---------------------------------------------------------------------
     async def render(self, session: core.Session, messages: Any, *, progressive: bool = False) -> dict:
@@ -150,6 +177,14 @@ class SurfaceManager:
         return await core.handle_click(body, action, store=self.store, slack=self.ops(team_id), inject=self.sink,
                                        authorize=self.authorizer, throttle=self.throttle)
 
+    async def handle_options(self, body: dict) -> dict:
+        """A ``block_suggestion`` payload (external select typeahead): the ack body ``{"options": [...]}``."""
+        try:
+            return core.handle_options(body, store=self.store)
+        except Exception:
+            logger.warning("a2ui-blockkit: block_suggestion failed", exc_info=True)
+            return {"options": []}
+
     async def handle_view_submission(self, body: dict) -> tuple[Optional[dict], Optional[Callable[[], Awaitable[str]]]]:
         """A ``view_submission`` of an A2UI modal: ``(ack payload, follow-up)``. Ack with the
         payload within 3 s, then await the follow-up (it starts the agent turn)."""
@@ -181,6 +216,10 @@ class SurfaceManager:
                 if ACTION_PATTERN.match(aid) or aid in AUTH_PROVIDER_ACTIONS:
                     outcomes.append(await self.handle_action(body, action))
             return InteractionResult(None, ",".join(outcomes) or "ignored")
+        if kind == "block_suggestion" and ACTION_PATTERN.match(str(body.get("action_id") or "")):
+            data = await self.handle_options(body)
+            await do_ack(data)
+            return InteractionResult(data, f"options:{len(data.get('options') or [])}")
         if kind == "view_submission" and ((body.get("view") or {}).get("callback_id") == MODAL_CALLBACK):
             data, follow = await self.handle_view_submission(body)
             await do_ack(data)

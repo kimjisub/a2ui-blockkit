@@ -1,0 +1,24 @@
+{
+  "text": "Updated *now*",
+  "blocks": [
+    {
+      "type": "context",
+      "elements": [
+        {
+          "type": "image",
+          "image_url": "https://example.com/a.png",
+          "alt_text": "avatar"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "Updated _now_"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "ℹ️"
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

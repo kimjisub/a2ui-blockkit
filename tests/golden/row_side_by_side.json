@@ -1,0 +1,38 @@
+{
+  "text": "Left side · Right side",
+  "blocks": [
+    {
+      "type": "layout",
+      "label": "Layout",
+      "rows": [
+        {
+          "items": [
+            {
+              "block": {
+                "type": "section",
+                "text": {
+                  "type": "mrkdwn",
+                  "text": "Left side"
+                }
+              },
+              "width": "narrow",
+              "horizontal_alignment": "start"
+            },
+            {
+              "block": {
+                "type": "section",
+                "text": {
+                  "type": "mrkdwn",
+                  "text": "Right side"
+                }
+              },
+              "width": "wide",
+              "horizontal_alignment": "end"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

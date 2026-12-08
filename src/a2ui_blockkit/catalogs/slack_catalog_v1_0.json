@@ -3,35 +3,1201 @@
   "$id": "https://github.com/kimjisub/a2ui-blockkit/catalogs/slack/v1/catalog.json",
   "protocolVersion": "1.0",
   "title": "a2ui-blockkit Slack catalog",
-  "description": "Slack-native additions to the A2UI v1.0 basic catalog: a Table component and Slack-side functions. Mix it per component with @catalogId or per function call with catalogId.",
+  "description": "Every Slack Block Kit capability as A2UI v1.0 components: the basic catalog (re-exported) plus Slack-native blocks (Card, Carousel, Container, Layout, Section, Header, Markdown, RichText, Context, ContextActions, Alert, Table, DataTable, DataVisualization, TaskCard, Plan, AuthProvider, File, Video) and elements (Select, Overflow, WorkflowButton, FileInput, FeedbackButtons, IconButton). Rows render as real side-by-side layouts. Aliases: the A2UI Composer Slack catalog id.",
   "catalogId": "https://github.com/kimjisub/a2ui-blockkit/catalogs/slack/v1/catalog.json",
-  "instructions": "Use Table for tabular data (rendered as a native Slack table block, max 100 rows x 20 columns). Use notify / copyText as Button actions or through callRendererFunction.",
+  "instructions": "Prefer a card over text for decisions, forms, comparisons, status and alerts. Tables: DataTable (sortable, paginated, row actions) or Table; charts: DataVisualization (pie/bar/area/line, ≤2 per message); progress: Plan with TaskCards bound to the data model; side by side: Row (weights -> widths) or Layout; groups: Container or Card. Limits: 50 blocks per message (layout/container children count), 100 in modals/App Home, 75-char button labels. New Slack blocks fall back to classic blocks where Slack does not support them.",
   "components": {
-    "Table": {
+    "Text": {
+      "$ref": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json#/components/Text"
+    },
+    "Image": {
+      "$ref": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json#/components/Image"
+    },
+    "Icon": {
+      "$ref": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json#/components/Icon"
+    },
+    "AudioPlayer": {
+      "$ref": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json#/components/AudioPlayer"
+    },
+    "Row": {
+      "$ref": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json#/components/Row"
+    },
+    "Column": {
+      "$ref": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json#/components/Column"
+    },
+    "List": {
+      "$ref": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json#/components/List"
+    },
+    "Tabs": {
+      "$ref": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json#/components/Tabs"
+    },
+    "Modal": {
+      "$ref": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json#/components/Modal"
+    },
+    "Divider": {
+      "$ref": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json#/components/Divider"
+    },
+    "Button": {
+      "$ref": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json#/components/Button"
+    },
+    "TextField": {
+      "$ref": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json#/components/TextField"
+    },
+    "CheckBox": {
+      "$ref": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json#/components/CheckBox"
+    },
+    "ChoicePicker": {
+      "$ref": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json#/components/ChoicePicker"
+    },
+    "Slider": {
+      "$ref": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json#/components/Slider"
+    },
+    "DateTimeInput": {
+      "$ref": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json#/components/DateTimeInput"
+    },
+    "Header": {
+      "description": "Large plain text title (header block, 150 chars). Doc: https://docs.slack.dev/reference/block-kit/blocks/header-block",
       "type": "object",
-      "description": "A data table rendered as a Slack table block.",
       "properties": {
-        "component": {"const": "Table"},
-        "columns": {
+        "component": {
+          "const": "Header"
+        },
+        "text": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "text"
+      ]
+    },
+    "Markdown": {
+      "description": "Standard markdown rendered by Slack (markdown block; messages; 12,000 chars per message; converted to mrkdwn elsewhere). Doc: https://docs.slack.dev/reference/block-kit/blocks/markdown-block",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Markdown"
+        },
+        "text": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "text"
+      ]
+    },
+    "Alert": {
+      "description": "An alert line with a level (alert block in modals; a section with an emoji in messages). Text ≤200 chars. Doc: https://docs.slack.dev/reference/block-kit/blocks/alert-block",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Alert"
+        },
+        "text": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "default",
+            "info",
+            "warning",
+            "error",
+            "success"
+          ],
+          "default": "default"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "text"
+      ]
+    },
+    "Section": {
+      "description": "Text with optional two-column fields and one accessory element on the right (Button, Image, Select, ChoicePicker, DateTimeInput (date or time), CheckBox, Overflow, WorkflowButton). Doc: https://docs.slack.dev/reference/block-kit/blocks/section-block",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Section"
+        },
+        "text": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "mrkdwn-ish markdown, 3000 chars."
+        },
+        "fields": {
           "type": "array",
-          "description": "Column headers, left to right.",
+          "description": "Up to 10 short texts shown in two columns (2000 chars each).",
+          "items": {
+            "$ref": "common_types.json#/$defs/DynamicString"
+          }
+        },
+        "accessory": {
+          "$ref": "common_types.json#/$defs/ComponentId",
+          "description": "Component id of the accessory element."
+        },
+        "expand": {
+          "type": "boolean",
+          "description": "Always show the full text (no \"see more\")."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component"
+      ]
+    },
+    "Context": {
+      "description": "Small secondary line of up to 10 Text / Icon / Image children. Doc: https://docs.slack.dev/reference/block-kit/blocks/context-block",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Context"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "RichText": {
+      "description": "Rich text: paragraphs, nested bullet/ordered lists, quotes, code blocks, bold/italic/strike/code, links, :emoji:, <@U…> users, <#C…> channels, <!subteam^S…> groups, <!here>, <!date^ts^{date_short}|fallback> dates. Give markdown in text, or documented rich text elements in elements. Doc: https://docs.slack.dev/reference/block-kit/blocks/rich-text-block",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "RichText"
+        },
+        "text": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Markdown with Slack mention syntax."
+        },
+        "elements": {
+          "type": "array",
+          "description": "Raw rich_text block elements (rich_text_section / list / quote / preformatted).",
+          "items": {
+            "type": "object"
+          }
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component"
+      ]
+    },
+    "Card": {
+      "description": "A card: title / subtitle (150), body / subtext (200), hero image, icon, up to 3 action Buttons. Native card block in messages; a basic Card (child) becomes one when its content fits; elsewhere classic blocks. Doc: https://docs.slack.dev/reference/block-kit/blocks/card-block",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Card"
+        },
+        "child": {
+          "$ref": "common_types.json#/$defs/ComponentId",
+          "description": "Basic-catalog content (used when no card fields are given)."
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "subtitle": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "body": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "subtext": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "heroImage": {
+          "description": "Image URL, or {url, description}."
+        },
+        "iconUrl": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Small image next to the title."
+        },
+        "slackIcon": {
+          "type": "string",
+          "description": "Slack icon next to the title (instead of iconUrl).",
+          "enum": [
+            "archive",
+            "book",
+            "bookmark",
+            "bot",
+            "bug",
+            "calendar",
+            "call",
+            "caret-left",
+            "caret-right",
+            "check",
+            "clipboard",
+            "code",
+            "comment",
+            "compass",
+            "copy",
+            "cube",
+            "download",
+            "edit",
+            "email",
+            "eye-closed",
+            "eye-open",
+            "file",
+            "flag",
+            "folder",
+            "gear",
+            "globe",
+            "heart",
+            "help",
+            "image",
+            "info",
+            "key",
+            "lightbulb",
+            "link",
+            "map",
+            "mobile",
+            "new-window",
+            "pin",
+            "plus",
+            "refine",
+            "refresh",
+            "rocket",
+            "save",
+            "screen",
+            "share",
+            "sparkle",
+            "star",
+            "star-filled",
+            "tag",
+            "thumbs-down",
+            "thumbs-up",
+            "trash",
+            "upload",
+            "user",
+            "warning"
+          ]
+        },
+        "actions": {
+          "type": "array",
+          "description": "Up to 3 Button component ids.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component"
+      ]
+    },
+    "Carousel": {
+      "description": "1-10 Cards scrolling horizontally (carousel block, messages). Doc: https://docs.slack.dev/reference/block-kit/blocks/carousel-block",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Carousel"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "Card component ids (or a template)."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "Container": {
+      "description": "A titled group of up to 10 child blocks, optionally collapsible, with a width. Doc: https://docs.slack.dev/reference/block-kit/blocks/container-block",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Container"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "150 chars (required for a native container)."
+        },
+        "subtitle": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList"
+        },
+        "width": {
+          "type": "string",
+          "enum": [
+            "narrow",
+            "standard",
+            "wide",
+            "full"
+          ]
+        },
+        "collapsible": {
+          "type": "boolean"
+        },
+        "collapsed": {
+          "type": "boolean",
+          "description": "Start collapsed (with collapsible)."
+        },
+        "headerDivider": {
+          "type": "boolean"
+        },
+        "iconUrl": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "Layout": {
+      "description": "A grid: up to 5 rows of 1-3 side-by-side items. Item width narrow (1) / standard (2) / wide (3) share the row; align start|center|end. Mobile stacks items. Doc: https://docs.slack.dev/reference/block-kit/blocks/layout-block",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Layout"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Describes the grid (150 chars); shown only with labelVisible."
+        },
+        "labelVisible": {
+          "type": "boolean"
+        },
+        "gridLines": {
+          "type": "string",
+          "enum": [
+            "none",
+            "rows",
+            "outer"
+          ]
+        },
+        "rows": {
+          "type": "array",
+          "description": "Rows: {items: [{child: id, width?: narrow|standard|wide, align?: start|center|end}]}.",
           "items": {
             "type": "object",
             "properties": {
-              "label": {"$ref": "common_types.json#/$defs/DynamicString"},
-              "key": {"type": "string", "description": "Property of each row object to show in this column (when rows are objects)."},
-              "align": {"type": "string", "enum": ["left", "center", "right"], "default": "left"}
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "child": {
+                      "type": "string"
+                    },
+                    "width": {
+                      "type": "string",
+                      "enum": [
+                        "narrow",
+                        "standard",
+                        "wide"
+                      ]
+                    },
+                    "align": {
+                      "type": "string",
+                      "enum": [
+                        "start",
+                        "center",
+                        "end"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "child"
+                  ]
+                }
+              }
             },
-            "required": ["label"],
-            "additionalProperties": false
+            "required": [
+              "items"
+            ]
+          }
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "rows"
+      ]
+    },
+    "Table": {
+      "description": "A simple table (table block, one per message, 100 rows × 20 columns, 10,000 chars). Doc: https://docs.slack.dev/reference/block-kit/blocks/table-block",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Table"
+        },
+        "columns": {
+          "type": "array",
+          "description": "Column headers, left to right (≤20).",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "$ref": "common_types.json#/$defs/DynamicString"
+              },
+              "header": {
+                "$ref": "common_types.json#/$defs/DynamicString",
+                "description": "Alias of label (A2UI Composer Slack sample)."
+              },
+              "key": {
+                "type": "string",
+                "description": "Property of each row object shown in this column."
+              },
+              "align": {
+                "type": "string",
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ],
+                "default": "left"
+              },
+              "wrap": {
+                "type": "boolean",
+                "description": "Wrap long cell text."
+              },
+              "type": {
+                "type": "string",
+                "description": "number: numeric cells (numeric sort in DataTable).",
+                "enum": [
+                  "text",
+                  "number"
+                ]
+              }
+            }
           }
         },
         "rows": {
           "$ref": "common_types.json#/$defs/DynamicValue",
-          "description": "An array of rows: each row an array of cell values, or an object read through the columns' keys."
+          "description": "An array of rows: arrays of cell values, or objects read through the column keys."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
         }
       },
-      "required": ["component", "columns", "rows"]
+      "required": [
+        "component",
+        "columns",
+        "rows"
+      ]
+    },
+    "DataTable": {
+      "description": "A rich table with native pagination, sorting and filtering (data table block, messages): ≤200 rows, ≤20 columns, ≤20,000 chars. Optional per-row action button (action + actionLabel): the event is sent with the row as scope (relative paths read the row) and rowIndex in the context. Doc: https://docs.slack.dev/reference/block-kit/blocks/data-table-block",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "DataTable"
+        },
+        "caption": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Table caption (required by Slack)."
+        },
+        "columns": {
+          "type": "array",
+          "description": "Column headers, left to right (≤20).",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "$ref": "common_types.json#/$defs/DynamicString"
+              },
+              "header": {
+                "$ref": "common_types.json#/$defs/DynamicString",
+                "description": "Alias of label (A2UI Composer Slack sample)."
+              },
+              "key": {
+                "type": "string",
+                "description": "Property of each row object shown in this column."
+              },
+              "align": {
+                "type": "string",
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ],
+                "default": "left"
+              },
+              "wrap": {
+                "type": "boolean",
+                "description": "Wrap long cell text."
+              },
+              "type": {
+                "type": "string",
+                "description": "number: numeric cells (numeric sort in DataTable).",
+                "enum": [
+                  "text",
+                  "number"
+                ]
+              }
+            }
+          }
+        },
+        "rows": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "Rows (bind to a data-model list to give row actions a scope). A cell may be {text, url} for a link."
+        },
+        "pageSize": {
+          "type": "integer",
+          "description": "Rows per page, 1-100 (Slack default 5)."
+        },
+        "rowHeaderColumn": {
+          "type": "integer",
+          "description": "0-based column that identifies a row."
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Action of the per-row button."
+        },
+        "actionLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "actionColumn": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Header of the action column."
+        },
+        "actionStyle": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "danger"
+          ]
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "caption",
+        "columns",
+        "rows"
+      ]
+    },
+    "DataVisualization": {
+      "description": "A chart (data visualization block, messages, ≤2 per message). pie: segments [{label, value>0}] (1-12). bar/area/line: categories [..] (1-20) and series [{name, data: [numbers per category] | [{label, value}]}] (1-12, unique names). Labels ≤20 chars, title ≤50. Doc: https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "DataVisualization"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "chartType": {
+          "type": "string",
+          "enum": [
+            "pie",
+            "bar",
+            "area",
+            "line"
+          ]
+        },
+        "segments": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "series": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "categories": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "xLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "yLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "chartType"
+      ]
+    },
+    "ContextActions": {
+      "description": "A row of up to 5 FeedbackButtons / IconButton (context actions block, messages). Doc: https://docs.slack.dev/reference/block-kit/blocks/context-actions-block",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "ContextActions"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "FeedbackButtons": {
+      "description": "Thumbs up / down feedback; the action event gets feedback: \"positive\" | \"negative\" in its context. Doc: https://docs.slack.dev/reference/block-kit/block-elements/feedback-buttons-element",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "FeedbackButtons"
+        },
+        "positiveLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "negativeLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "action"
+      ]
+    },
+    "IconButton": {
+      "description": "A small icon button (Slack offers the trash icon only). Doc: https://docs.slack.dev/reference/block-kit/block-elements/icon-button-element",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "IconButton"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action"
+        },
+        "confirm": {
+          "type": "object",
+          "description": "Confirmation dialog (composition-objects/confirmation-dialog-object): {title (100), text (300), confirm (30), deny (30), style primary|danger}.",
+          "properties": {
+            "title": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "text": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "confirm": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "deny": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "style": {
+              "type": "string",
+              "enum": [
+                "primary",
+                "danger"
+              ]
+            }
+          },
+          "required": [
+            "text"
+          ]
+        },
+        "visibleTo": {
+          "type": "array",
+          "description": "User ids that see the button.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "action"
+      ]
+    },
+    "Overflow": {
+      "description": "A \"⋯\" menu of 2-5 Buttons; choosing one is pressing that Button. Doc: https://docs.slack.dev/reference/block-kit/block-elements/overflow-menu-element",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Overflow"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "Button ids."
+        },
+        "confirm": {
+          "type": "object",
+          "description": "Confirmation dialog (composition-objects/confirmation-dialog-object): {title (100), text (300), confirm (30), deny (30), style primary|danger}.",
+          "properties": {
+            "title": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "text": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "confirm": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "deny": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "style": {
+              "type": "string",
+              "enum": [
+                "primary",
+                "danger"
+              ]
+            }
+          },
+          "required": [
+            "text"
+          ]
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "WorkflowButton": {
+      "description": "Runs a Workflow Builder link trigger with inputs; Slack runs it (no agent event). Doc: https://docs.slack.dev/reference/block-kit/block-elements/workflow-button-element",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "WorkflowButton"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "url": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Link trigger URL (https://slack.com/shortcuts/...)."
+        },
+        "inputs": {
+          "type": "array",
+          "description": "[{name, value}] customizable input parameters.",
+          "items": {
+            "type": "object"
+          }
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "default",
+            "primary",
+            "danger"
+          ]
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "url"
+      ]
+    },
+    "Select": {
+      "type": "object",
+      "description": "A select menu: kind static (options / optionGroups), external (typeahead over options, served on demand), users, conversations (filter), channels; multi for multi-select. The bound value is a value / id (single) or a list (multi). Doc: https://docs.slack.dev/reference/block-kit/block-elements/select-menu-element",
+      "allOf": [
+        {
+          "$ref": "common_types.json#/$defs/Checkable"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "component": {
+              "const": "Select"
+            },
+            "label": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "value": {
+              "$ref": "common_types.json#/$defs/DynamicValue",
+              "description": "Data-model binding for the selection."
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "static",
+                "external",
+                "users",
+                "conversations",
+                "channels"
+              ],
+              "default": "static"
+            },
+            "multi": {
+              "type": "boolean"
+            },
+            "options": {
+              "$ref": "common_types.json#/$defs/DynamicValue",
+              "description": "[{label, value, description?}] or strings."
+            },
+            "optionGroups": {
+              "type": "array",
+              "description": "[{label, options}] (static).",
+              "items": {
+                "type": "object"
+              }
+            },
+            "placeholder": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "filter": {
+              "type": "object",
+              "description": "conversations: {include: [im|mpim|private|public], excludeBotUsers, excludeExternalSharedChannels}."
+            },
+            "defaultToCurrentConversation": {
+              "type": "boolean"
+            },
+            "maxSelected": {
+              "type": "integer"
+            },
+            "minQueryLength": {
+              "type": "integer",
+              "description": "external: characters before options load."
+            },
+            "confirm": {
+              "type": "object",
+              "description": "Confirmation dialog (composition-objects/confirmation-dialog-object): {title (100), text (300), confirm (30), deny (30), style primary|danger}.",
+              "properties": {
+                "title": {
+                  "$ref": "common_types.json#/$defs/DynamicString"
+                },
+                "text": {
+                  "$ref": "common_types.json#/$defs/DynamicString"
+                },
+                "confirm": {
+                  "$ref": "common_types.json#/$defs/DynamicString"
+                },
+                "deny": {
+                  "$ref": "common_types.json#/$defs/DynamicString"
+                },
+                "style": {
+                  "type": "string",
+                  "enum": [
+                    "primary",
+                    "danger"
+                  ]
+                }
+              },
+              "required": [
+                "text"
+              ]
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "weight": {
+              "$ref": "#/$defs/Weight"
+            }
+          },
+          "required": [
+            "component",
+            "value"
+          ]
+        }
+      ]
+    },
+    "FileInput": {
+      "type": "object",
+      "description": "File upload (modals only; needs files:read). Submitted files land in value as [{id, name, mimetype, url}]. Doc: https://docs.slack.dev/reference/block-kit/block-elements/file-input-element",
+      "allOf": [
+        {
+          "$ref": "common_types.json#/$defs/Checkable"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "component": {
+              "const": "FileInput"
+            },
+            "label": {
+              "$ref": "common_types.json#/$defs/DynamicString"
+            },
+            "value": {
+              "$ref": "common_types.json#/$defs/DynamicValue"
+            },
+            "filetypes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "maxFiles": {
+              "type": "integer",
+              "description": "1-10."
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "weight": {
+              "$ref": "#/$defs/Weight"
+            }
+          },
+          "required": [
+            "component",
+            "value"
+          ]
+        }
+      ]
+    },
+    "Video": {
+      "description": "An embedded video (video block) when embed is true (needs links.embed:write and the URL on the app's unfurl domains); otherwise a link with the thumbnail. Doc: https://docs.slack.dev/reference/block-kit/blocks/video-block",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Video"
+        },
+        "url": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Embeddable https URL."
+        },
+        "posterUrl": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Thumbnail URL (required to embed)."
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "titleUrl": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "description": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "providerName": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "providerIconUrl": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "authorName": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "embed": {
+          "type": "boolean"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "url"
+      ]
+    },
+    "File": {
+      "description": "A file link. Slack's file block cannot be posted by apps, so this is a link line. Doc: https://docs.slack.dev/reference/block-kit/blocks/file-block",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "File"
+        },
+        "url": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "name": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "url"
+      ]
+    },
+    "TaskCard": {
+      "description": "One task with status (task card block, messages). As the surface root it streams (chat.startStream timeline) when the Slack client supports it. Doc: https://docs.slack.dev/reference/block-kit/blocks/task-card-block",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "TaskCard"
+        },
+        "taskId": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "status": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "pending | in_progress | complete | error"
+        },
+        "details": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Markdown (rich text)."
+        },
+        "output": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Markdown (rich text)."
+        },
+        "sources": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "[{url, text}] or URLs."
+        },
+        "hideTitle": {
+          "type": "boolean"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "status"
+      ]
+    },
+    "Plan": {
+      "description": "A titled list of up to 50 tasks (plan block, messages): TaskCard children or tasks bound to [{taskId, title, status, details, output, sources}]. As the surface root it streams (chat.startStream plan mode) when available; update tasks with updateDataModel. Doc: https://docs.slack.dev/reference/block-kit/blocks/plan-block",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "Plan"
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "TaskCard ids."
+        },
+        "tasks": {
+          "$ref": "common_types.json#/$defs/DynamicValue"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "title"
+      ]
+    },
+    "AuthProvider": {
+      "description": "An account connection row (auth provider block, modals and App Home; a section + button in messages). Connect / Disconnect run action with {provider, op} in the context. authUrl / disconnectUrl need the app manifest's features.user_connections. Doc: https://docs.slack.dev/reference/block-kit/blocks/auth-provider-block",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "AuthProvider"
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Provider id (150)."
+        },
+        "name": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "connected": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean"
+        },
+        "description": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "iconUrl": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "authUrl": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "disconnectUrl": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "identity": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "context": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "value",
+        "name",
+        "connected"
+      ]
+    },
+    "MarketSnapshot": {
+      "description": "A2UI Composer Slack sample component (compatibility): headline, summary, three sourced market rows, why it matters, search time.",
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "MarketSnapshot"
+        },
+        "headline": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "summary": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "markets": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "[{name, price, change, sourceName, sourceUrl}]"
+        },
+        "whyItMatters": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "searchedAt": {
+          "$ref": "common_types.json#/$defs/DynamicString"
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "headline",
+        "markets"
+      ]
     }
   },
   "functions": {
@@ -41,17 +1207,27 @@
       "returnType": "void",
       "allowedCallers": "rendererOrAgent",
       "properties": {
-        "@call": {"const": "notify"},
+        "@call": {
+          "const": "notify"
+        },
         "args": {
           "type": "object",
           "properties": {
-            "message": {"$ref": "common_types.json#/$defs/DynamicString", "description": "The notice text (Slack mrkdwn)."}
+            "message": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "The notice text (Slack mrkdwn)."
+            }
           },
-          "required": ["message"],
+          "required": [
+            "message"
+          ],
           "unevaluatedProperties": false
         }
       },
-      "required": ["@call", "args"]
+      "required": [
+        "@call",
+        "args"
+      ]
     },
     "copyText": {
       "type": "object",
@@ -59,18 +1235,31 @@
       "returnType": "void",
       "allowedCallers": "rendererOrAgent",
       "properties": {
-        "@call": {"const": "copyText"},
+        "@call": {
+          "const": "copyText"
+        },
         "args": {
           "type": "object",
           "properties": {
-            "text": {"$ref": "common_types.json#/$defs/DynamicString", "description": "The text to copy."},
-            "label": {"$ref": "common_types.json#/$defs/DynamicString", "description": "Optional line shown above the code block."}
+            "text": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "The text to copy."
+            },
+            "label": {
+              "$ref": "common_types.json#/$defs/DynamicString",
+              "description": "Optional line shown above the code block."
+            }
           },
-          "required": ["text"],
+          "required": [
+            "text"
+          ],
           "unevaluatedProperties": false
         }
       },
-      "required": ["@call", "args"]
+      "required": [
+        "@call",
+        "args"
+      ]
     },
     "getDataModel": {
       "type": "object",
@@ -78,20 +1267,175 @@
       "returnType": "any",
       "allowedCallers": "agentOnly",
       "properties": {
-        "@call": {"const": "getDataModel"},
+        "@call": {
+          "const": "getDataModel"
+        },
         "args": {
           "type": "object",
           "properties": {
-            "path": {"type": "string", "description": "JSON Pointer inside the data model. Defaults to '/'."}
+            "path": {
+              "type": "string",
+              "description": "JSON Pointer inside the data model. Defaults to '/'."
+            }
           },
           "unevaluatedProperties": false
         }
       },
-      "required": ["@call"]
+      "required": [
+        "@call"
+      ]
     }
   },
   "$defs": {
-    "anyComponent": {"oneOf": [{"$ref": "#/components/Table"}], "discriminator": {"propertyName": "component"}},
-    "anyFunction": {"oneOf": [{"$ref": "#/functions/notify"}, {"$ref": "#/functions/copyText"}, {"$ref": "#/functions/getDataModel"}]}
+    "Weight": {
+      "type": "number",
+      "description": "The relative weight of this component within a Row or Column. This is similar to the CSS 'flex-grow' property. Note: this may ONLY be set when the component is a direct descendant of a Row or Column."
+    },
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/Text"
+        },
+        {
+          "$ref": "#/components/Image"
+        },
+        {
+          "$ref": "#/components/Icon"
+        },
+        {
+          "$ref": "#/components/AudioPlayer"
+        },
+        {
+          "$ref": "#/components/Row"
+        },
+        {
+          "$ref": "#/components/Column"
+        },
+        {
+          "$ref": "#/components/List"
+        },
+        {
+          "$ref": "#/components/Tabs"
+        },
+        {
+          "$ref": "#/components/Modal"
+        },
+        {
+          "$ref": "#/components/Divider"
+        },
+        {
+          "$ref": "#/components/Button"
+        },
+        {
+          "$ref": "#/components/TextField"
+        },
+        {
+          "$ref": "#/components/CheckBox"
+        },
+        {
+          "$ref": "#/components/ChoicePicker"
+        },
+        {
+          "$ref": "#/components/Slider"
+        },
+        {
+          "$ref": "#/components/DateTimeInput"
+        },
+        {
+          "$ref": "#/components/Header"
+        },
+        {
+          "$ref": "#/components/Markdown"
+        },
+        {
+          "$ref": "#/components/Alert"
+        },
+        {
+          "$ref": "#/components/Section"
+        },
+        {
+          "$ref": "#/components/Context"
+        },
+        {
+          "$ref": "#/components/RichText"
+        },
+        {
+          "$ref": "#/components/Card"
+        },
+        {
+          "$ref": "#/components/Carousel"
+        },
+        {
+          "$ref": "#/components/Container"
+        },
+        {
+          "$ref": "#/components/Layout"
+        },
+        {
+          "$ref": "#/components/Table"
+        },
+        {
+          "$ref": "#/components/DataTable"
+        },
+        {
+          "$ref": "#/components/DataVisualization"
+        },
+        {
+          "$ref": "#/components/ContextActions"
+        },
+        {
+          "$ref": "#/components/FeedbackButtons"
+        },
+        {
+          "$ref": "#/components/IconButton"
+        },
+        {
+          "$ref": "#/components/Overflow"
+        },
+        {
+          "$ref": "#/components/WorkflowButton"
+        },
+        {
+          "$ref": "#/components/Select"
+        },
+        {
+          "$ref": "#/components/FileInput"
+        },
+        {
+          "$ref": "#/components/Video"
+        },
+        {
+          "$ref": "#/components/File"
+        },
+        {
+          "$ref": "#/components/TaskCard"
+        },
+        {
+          "$ref": "#/components/Plan"
+        },
+        {
+          "$ref": "#/components/AuthProvider"
+        },
+        {
+          "$ref": "#/components/MarketSnapshot"
+        }
+      ],
+      "discriminator": {
+        "propertyName": "component"
+      }
+    },
+    "anyFunction": {
+      "oneOf": [
+        {
+          "$ref": "#/functions/notify"
+        },
+        {
+          "$ref": "#/functions/copyText"
+        },
+        {
+          "$ref": "#/functions/getDataModel"
+        }
+      ]
+    }
   }
 }

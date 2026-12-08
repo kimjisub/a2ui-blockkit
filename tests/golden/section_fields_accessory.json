@@ -1,0 +1,66 @@
+{
+  "text": "*Deploy* api-gateway *Env* prod *By* <@U1> · [Approve] · Pick an owner · Owner · Logo",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "_Deploy_ api-gateway"
+      },
+      "fields": [
+        {
+          "type": "mrkdwn",
+          "text": "_Env_\nprod"
+        },
+        {
+          "type": "mrkdwn",
+          "text": "_By_\n<@U1>"
+        }
+      ],
+      "expand": true,
+      "accessory": {
+        "type": "button",
+        "action_id": "a2ui:btn:ok",
+        "text": {
+          "type": "plain_text",
+          "text": "Approve",
+          "emoji": true
+        },
+        "value": "{\"c\":\"ok\",\"p\":\"\"}",
+        "style": "primary"
+      },
+      "block_id": "a2ui:b:act:ok"
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Pick an owner"
+      },
+      "accessory": {
+        "type": "users_select",
+        "placeholder": {
+          "type": "plain_text",
+          "text": "Select…",
+          "emoji": true
+        },
+        "initial_user": "U123",
+        "action_id": "a2ui:in:owner"
+      },
+      "block_id": "a2ui:b:owner"
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Logo"
+      },
+      "accessory": {
+        "type": "image",
+        "image_url": "https://example.com/logo.png",
+        "alt_text": "logo"
+      }
+    }
+  ],
+  "warnings": []
+}

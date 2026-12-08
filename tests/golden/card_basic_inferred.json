@@ -1,0 +1,35 @@
+{
+  "text": "[Book] · Trip to Lisbon 3 nights, 2 guests",
+  "blocks": [
+    {
+      "type": "card",
+      "hero_image": {
+        "type": "image",
+        "image_url": "https://example.com/lisbon.jpg",
+        "alt_text": "Lisbon"
+      },
+      "title": {
+        "type": "mrkdwn",
+        "text": "Trip to Lisbon"
+      },
+      "body": {
+        "type": "mrkdwn",
+        "text": "3 nights, 2 guests"
+      },
+      "actions": [
+        {
+          "type": "button",
+          "action_id": "a2ui:btn:ok",
+          "text": {
+            "type": "plain_text",
+            "text": "Book",
+            "emoji": true
+          },
+          "value": "{\"c\":\"ok\",\"p\":\"\"}",
+          "style": "primary"
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,78 @@
+{
+  "text": "Item | Qty",
+  "blocks": [
+    {
+      "type": "table",
+      "rows": [
+        [
+          {
+            "type": "rich_text",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "Item",
+                    "style": {
+                      "bold": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "rich_text",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "Qty",
+                    "style": {
+                      "bold": true
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "Apples"
+          },
+          {
+            "type": "raw_number",
+            "value": 3,
+            "text": "3"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "Pears"
+          },
+          {
+            "type": "raw_number",
+            "value": 12,
+            "text": "12"
+          }
+        ]
+      ],
+      "column_settings": [
+        {
+          "align": "left",
+          "is_wrapped": true
+        },
+        {
+          "align": "right"
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

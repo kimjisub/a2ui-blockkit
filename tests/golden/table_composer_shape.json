@@ -1,0 +1,75 @@
+{
+  "text": "Team | Score",
+  "blocks": [
+    {
+      "type": "table",
+      "rows": [
+        [
+          {
+            "type": "rich_text",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "Team",
+                    "style": {
+                      "bold": true
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "rich_text",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "Score",
+                    "style": {
+                      "bold": true
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "Ada"
+          },
+          {
+            "type": "raw_text",
+            "text": "10"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "Bob"
+          },
+          {
+            "type": "raw_text",
+            "text": "7"
+          }
+        ]
+      ],
+      "column_settings": [
+        {
+          "align": "left"
+        },
+        {
+          "align": "right"
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

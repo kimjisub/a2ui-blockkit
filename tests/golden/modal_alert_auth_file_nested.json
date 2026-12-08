@@ -1,0 +1,81 @@
+{
+  "type": "modal",
+  "callback_id": "a2ui:modal",
+  "title": {
+    "type": "plain_text",
+    "text": "Settings",
+    "emoji": true
+  },
+  "close": {
+    "type": "plain_text",
+    "text": "Cancel",
+    "emoji": true
+  },
+  "blocks": [
+    {
+      "type": "alert",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Changes apply tomorrow"
+      },
+      "level": "info"
+    },
+    {
+      "type": "auth_provider",
+      "value": "jira",
+      "name": {
+        "type": "plain_text",
+        "text": "Jira",
+        "emoji": true
+      },
+      "is_connected": true,
+      "auth_url": "https://auth.example.com/jira",
+      "connected_identity": {
+        "type": "plain_text",
+        "text": "ada@example.com",
+        "emoji": true
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "a2ui:b:fi",
+      "optional": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Attachments",
+        "emoji": true
+      },
+      "element": {
+        "type": "file_input",
+        "filetypes": [
+          "png",
+          "pdf"
+        ],
+        "max_files": 3,
+        "action_id": "a2ui:in:fi"
+      }
+    },
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "button",
+          "action_id": "a2ui:modal:inner",
+          "text": {
+            "type": "plain_text",
+            "text": "Advanced…",
+            "emoji": true
+          },
+          "value": "{\"m\":\"inner\",\"p\":\"\",\"i\":null}"
+        }
+      ],
+      "block_id": "a2ui:b:act:l:inner"
+    }
+  ],
+  "private_metadata": "",
+  "submit": {
+    "type": "plain_text",
+    "text": "Save",
+    "emoji": true
+  }
+}

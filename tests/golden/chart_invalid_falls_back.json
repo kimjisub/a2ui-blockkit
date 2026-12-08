@@ -1,0 +1,15 @@
+{
+  "text": "Bad",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Bad*\n```\na ████████████ 1\nb  \n```"
+      }
+    }
+  ],
+  "warnings": [
+    "root: series 's' needs one number per category; rendered as a text chart"
+  ]
+}

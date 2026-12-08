@@ -1,0 +1,41 @@
+{
+  "text": "Release 1.4 (1/3)",
+  "blocks": [
+    {
+      "type": "plan",
+      "title": "Release 1.4",
+      "tasks": [
+        {
+          "task_id": "a",
+          "title": "Build",
+          "status": "complete"
+        },
+        {
+          "task_id": "b",
+          "title": "Test",
+          "status": "in_progress",
+          "details": {
+            "type": "rich_text",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "text",
+                    "text": "unit + e2e"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "task_id": "c",
+          "title": "Ship",
+          "status": "in_progress"
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

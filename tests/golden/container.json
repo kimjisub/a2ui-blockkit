@@ -1,0 +1,59 @@
+{
+  "text": "Bulk update · *DCW-1024* Open → Closed · [Confirm all] · [Cancel]",
+  "blocks": [
+    {
+      "type": "container",
+      "title": {
+        "type": "plain_text",
+        "text": "Bulk update",
+        "emoji": true
+      },
+      "child_blocks": [
+        {
+          "type": "section",
+          "text": {
+            "type": "mrkdwn",
+            "text": "_DCW-1024_ Open → Closed"
+          }
+        },
+        {
+          "type": "divider"
+        },
+        {
+          "type": "actions",
+          "elements": [
+            {
+              "type": "button",
+              "action_id": "a2ui:btn:ok",
+              "text": {
+                "type": "plain_text",
+                "text": "Confirm all",
+                "emoji": true
+              },
+              "value": "{\"c\":\"ok\",\"p\":\"\"}",
+              "style": "primary"
+            },
+            {
+              "type": "button",
+              "action_id": "a2ui:btn:no",
+              "text": {
+                "type": "plain_text",
+                "text": "Cancel",
+                "emoji": true
+              },
+              "value": "{\"c\":\"no\",\"p\":\"\"}"
+            }
+          ],
+          "block_id": "a2ui:b:act:ok"
+        }
+      ],
+      "subtitle": {
+        "type": "mrkdwn",
+        "text": "2 records"
+      },
+      "width": "wide",
+      "is_collapsible": true
+    }
+  ],
+  "warnings": []
+}

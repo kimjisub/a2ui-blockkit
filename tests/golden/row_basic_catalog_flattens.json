@@ -1,0 +1,20 @@
+{
+  "text": "Left · Right",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Left"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Right"
+      }
+    }
+  ],
+  "warnings": []
+}

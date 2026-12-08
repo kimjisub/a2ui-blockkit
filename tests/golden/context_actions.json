@@ -1,0 +1,72 @@
+{
+  "text": "Here is the answer.",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Here is the answer."
+      }
+    },
+    {
+      "type": "context_actions",
+      "elements": [
+        {
+          "type": "feedback_buttons",
+          "action_id": "a2ui:btn:fb",
+          "positive_button": {
+            "text": {
+              "type": "plain_text",
+              "text": "👍",
+              "emoji": true
+            },
+            "value": "{\"c\":\"fb\",\"p\":\"\",\"f\":\"positive\"}"
+          },
+          "negative_button": {
+            "text": {
+              "type": "plain_text",
+              "text": "👎",
+              "emoji": true
+            },
+            "value": "{\"c\":\"fb\",\"p\":\"\",\"f\":\"negative\"}"
+          }
+        },
+        {
+          "type": "icon_button",
+          "icon": "trash",
+          "text": {
+            "type": "plain_text",
+            "text": "Delete",
+            "emoji": true
+          },
+          "action_id": "a2ui:btn:del",
+          "value": "{\"c\":\"del\",\"p\":\"\"}",
+          "confirm": {
+            "title": {
+              "type": "plain_text",
+              "text": "Delete?",
+              "emoji": true
+            },
+            "text": {
+              "type": "plain_text",
+              "text": "This removes the answer.",
+              "emoji": true
+            },
+            "confirm": {
+              "type": "plain_text",
+              "text": "Delete",
+              "emoji": true
+            },
+            "deny": {
+              "type": "plain_text",
+              "text": "Cancel",
+              "emoji": true
+            },
+            "style": "danger"
+          }
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

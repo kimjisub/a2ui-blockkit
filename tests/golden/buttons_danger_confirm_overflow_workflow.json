@@ -1,0 +1,100 @@
+{
+  "text": "[Approve] · [Delete] · [Snooze] · [Archive] · [Run triage]",
+  "blocks": [
+    {
+      "type": "actions",
+      "elements": [
+        {
+          "type": "button",
+          "action_id": "a2ui:btn:ok",
+          "text": {
+            "type": "plain_text",
+            "text": "Approve",
+            "emoji": true
+          },
+          "value": "{\"c\":\"ok\",\"p\":\"\"}",
+          "style": "primary"
+        },
+        {
+          "type": "button",
+          "action_id": "a2ui:btn:rm",
+          "text": {
+            "type": "plain_text",
+            "text": "Delete",
+            "emoji": true
+          },
+          "value": "{\"c\":\"rm\",\"p\":\"\"}",
+          "style": "danger",
+          "confirm": {
+            "title": {
+              "type": "plain_text",
+              "text": "Delete it?",
+              "emoji": true
+            },
+            "text": {
+              "type": "plain_text",
+              "text": "Cannot be undone.",
+              "emoji": true
+            },
+            "confirm": {
+              "type": "plain_text",
+              "text": "Delete",
+              "emoji": true
+            },
+            "deny": {
+              "type": "plain_text",
+              "text": "Keep",
+              "emoji": true
+            },
+            "style": "danger"
+          }
+        },
+        {
+          "type": "overflow",
+          "action_id": "a2ui:btn:ovf:ov",
+          "options": [
+            {
+              "text": {
+                "type": "plain_text",
+                "text": "Snooze",
+                "emoji": true
+              },
+              "value": "{\"c\":\"o1\",\"p\":\"\"}"
+            },
+            {
+              "text": {
+                "type": "plain_text",
+                "text": "Archive",
+                "emoji": true
+              },
+              "value": "{\"c\":\"o2\",\"p\":\"\"}"
+            }
+          ]
+        },
+        {
+          "type": "workflow_button",
+          "text": {
+            "type": "plain_text",
+            "text": "Run triage",
+            "emoji": true
+          },
+          "action_id": "a2ui:wf:wf",
+          "workflow": {
+            "trigger": {
+              "url": "https://slack.com/shortcuts/Ft0123/abc",
+              "customizable_input_parameters": [
+                {
+                  "name": "ticket",
+                  "value": "T-9"
+                }
+              ]
+            }
+          },
+          "style": "primary"
+        }
+      ],
+      "block_id": "a2ui:b:act:ok"
+    }
+  ],
+  "warnings": []
+}

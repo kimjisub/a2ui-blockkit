@@ -1,0 +1,45 @@
+{
+  "text": "[Go] · MDR Blue badge · O&D Green badge",
+  "blocks": [
+    {
+      "type": "carousel",
+      "elements": [
+        {
+          "type": "card",
+          "title": {
+            "type": "mrkdwn",
+            "text": "MDR"
+          },
+          "body": {
+            "type": "mrkdwn",
+            "text": "Blue badge"
+          },
+          "actions": [
+            {
+              "type": "button",
+              "action_id": "a2ui:btn:b1",
+              "text": {
+                "type": "plain_text",
+                "text": "Go",
+                "emoji": true
+              },
+              "value": "{\"c\":\"b1\",\"p\":\"\"}"
+            }
+          ]
+        },
+        {
+          "type": "card",
+          "title": {
+            "type": "mrkdwn",
+            "text": "O&amp;D"
+          },
+          "body": {
+            "type": "mrkdwn",
+            "text": "Green badge"
+          }
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

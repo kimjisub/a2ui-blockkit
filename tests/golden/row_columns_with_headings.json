@@ -1,0 +1,54 @@
+{
+  "text": "Plan A · $10/month · Plan B · $20/month",
+  "blocks": [
+    {
+      "type": "layout",
+      "label": "Layout",
+      "rows": [
+        {
+          "items": [
+            {
+              "block": {
+                "type": "container",
+                "title": {
+                  "type": "plain_text",
+                  "text": "Plan A",
+                  "emoji": true
+                },
+                "child_blocks": [
+                  {
+                    "type": "section",
+                    "text": {
+                      "type": "mrkdwn",
+                      "text": "$10/month"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "block": {
+                "type": "container",
+                "title": {
+                  "type": "plain_text",
+                  "text": "Plan B",
+                  "emoji": true
+                },
+                "child_blocks": [
+                  {
+                    "type": "section",
+                    "text": {
+                      "type": "mrkdwn",
+                      "text": "$20/month"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

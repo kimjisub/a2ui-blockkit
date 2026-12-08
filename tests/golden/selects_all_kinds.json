@@ -1,0 +1,223 @@
+{
+  "text": "Region · Tags · Customer · Reviewers · Post to · Channel",
+  "blocks": [
+    {
+      "type": "input",
+      "block_id": "a2ui:b:s1",
+      "optional": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Region",
+        "emoji": true
+      },
+      "element": {
+        "type": "static_select",
+        "placeholder": {
+          "type": "plain_text",
+          "text": "Select…",
+          "emoji": true
+        },
+        "option_groups": [
+          {
+            "label": {
+              "type": "plain_text",
+              "text": "EU",
+              "emoji": true
+            },
+            "options": [
+              {
+                "text": {
+                  "type": "plain_text",
+                  "text": "Frankfurt",
+                  "emoji": true
+                },
+                "value": "fra"
+              }
+            ]
+          },
+          {
+            "label": {
+              "type": "plain_text",
+              "text": "US",
+              "emoji": true
+            },
+            "options": [
+              {
+                "text": {
+                  "type": "plain_text",
+                  "text": "Virginia",
+                  "emoji": true
+                },
+                "value": "iad"
+              }
+            ]
+          }
+        ],
+        "initial_option": {
+          "text": {
+            "type": "plain_text",
+            "text": "Virginia",
+            "emoji": true
+          },
+          "value": "iad"
+        },
+        "action_id": "a2ui:in:s1"
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "a2ui:b:s2",
+      "optional": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Tags",
+        "emoji": true
+      },
+      "element": {
+        "type": "multi_static_select",
+        "placeholder": {
+          "type": "plain_text",
+          "text": "Select…",
+          "emoji": true
+        },
+        "options": [
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "bug",
+              "emoji": true
+            },
+            "value": "bug"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "infra",
+              "emoji": true
+            },
+            "value": "infra"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "ui",
+              "emoji": true
+            },
+            "value": "ui"
+          }
+        ],
+        "initial_options": [
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "ui",
+              "emoji": true
+            },
+            "value": "ui"
+          }
+        ],
+        "max_selected_items": 2,
+        "action_id": "a2ui:in:s2"
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "a2ui:b:s3",
+      "optional": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Customer",
+        "emoji": true
+      },
+      "element": {
+        "type": "external_select",
+        "placeholder": {
+          "type": "plain_text",
+          "text": "Select…",
+          "emoji": true
+        },
+        "min_query_length": 2,
+        "initial_option": {
+          "text": {
+            "type": "plain_text",
+            "text": "Acme",
+            "emoji": true
+          },
+          "value": "acme"
+        },
+        "action_id": "a2ui:in:s3"
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "a2ui:b:s4",
+      "optional": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Reviewers",
+        "emoji": true
+      },
+      "element": {
+        "type": "multi_users_select",
+        "placeholder": {
+          "type": "plain_text",
+          "text": "Select…",
+          "emoji": true
+        },
+        "initial_users": [
+          "U1",
+          "U2"
+        ],
+        "action_id": "a2ui:in:s4"
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "a2ui:b:s5",
+      "optional": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Post to",
+        "emoji": true
+      },
+      "element": {
+        "type": "conversations_select",
+        "placeholder": {
+          "type": "plain_text",
+          "text": "Select…",
+          "emoji": true
+        },
+        "filter": {
+          "include": [
+            "public",
+            "private"
+          ],
+          "exclude_bot_users": true
+        },
+        "default_to_current_conversation": true,
+        "action_id": "a2ui:in:s5"
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "a2ui:b:s6",
+      "optional": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Channel",
+        "emoji": true
+      },
+      "element": {
+        "type": "channels_select",
+        "placeholder": {
+          "type": "plain_text",
+          "text": "Select…",
+          "emoji": true
+        },
+        "initial_channel": "C9",
+        "action_id": "a2ui:in:s6"
+      }
+    }
+  ],
+  "warnings": []
+}

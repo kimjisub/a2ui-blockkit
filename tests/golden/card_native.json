@@ -1,0 +1,57 @@
+{
+  "text": "[Open] · [Dismiss] · Lumon Refine the files.",
+  "blocks": [
+    {
+      "type": "card",
+      "hero_image": {
+        "type": "image",
+        "image_url": "https://example.com/hero.png",
+        "alt_text": "hero"
+      },
+      "slack_icon": {
+        "type": "icon",
+        "name": "rocket"
+      },
+      "title": {
+        "type": "mrkdwn",
+        "text": "Lumon"
+      },
+      "subtitle": {
+        "type": "mrkdwn",
+        "text": "MDR"
+      },
+      "body": {
+        "type": "mrkdwn",
+        "text": "Refine the files."
+      },
+      "subtext": {
+        "type": "mrkdwn",
+        "text": "updated today"
+      },
+      "actions": [
+        {
+          "type": "button",
+          "action_id": "a2ui:btn:ok",
+          "text": {
+            "type": "plain_text",
+            "text": "Open",
+            "emoji": true
+          },
+          "value": "{\"c\":\"ok\",\"p\":\"\"}",
+          "style": "primary"
+        },
+        {
+          "type": "button",
+          "action_id": "a2ui:btn:no",
+          "text": {
+            "type": "plain_text",
+            "text": "Dismiss",
+            "emoji": true
+          },
+          "value": "{\"c\":\"no\",\"p\":\"\"}"
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

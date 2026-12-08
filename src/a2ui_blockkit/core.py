@@ -17,13 +17,15 @@ from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Optional
 
 from . import catalog as _catalog
-from . import validate
+from . import streaming, validate
 from .functions import Evaluator, get_path, set_path, to_text
 from .stores import STATE_TTL_SECONDS, JsonFileStore, MemoryStore  # noqa: F401  (re-exported)
 from .renderer import (BUTTON_ACTION, INPUT_ACTION, MODAL_ACTION, TAB_ACTION, action_refs, apply_state_values,
                        blocking_failures, find_component, is_link_button, normalize_components,
                        render_modal, clip, esc, plain, press_failures, render_surface,
                        resolve_action_ex, resolve_function_action)
+
+AUTH_PROVIDER_ACTIONS = ("auth_provider_connect", "auth_provider_disconnect")
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +50,13 @@ class Session:
     actor_name: str
     chat_type: str = ""
     team_id: str = ""
+    surface: str = "message"   # "message" (a thread / channel) or "home" (the user's App Home tab)
+
+    @classmethod
+    def home(cls, user_id: str, *, team_id: str = "", session_key: str = "", user_name: str = "") -> "Session":
+        """The App Home tab of *user_id* (``views.publish``). One home surface per user."""
+        key = session_key or f"slack-home:{team_id}:{user_id}"
+        return cls("slack", "", "", key, user_id, user_name or user_id, "home", team_id, "home")
 
     @classmethod
     def slack(cls, channel: str, thread_ts: str = "", user_id: str = "", *, team_id: str = "",
@@ -228,6 +237,8 @@ def plan_messages(store: SurfaceStore, session: Session, messages: list[dict], *
                               "chat_type": session.chat_type, "approvers": []},
                 "frozen": False,
             }
+            if session.surface == "home":
+                rec["surface"], rec["home_user"] = "home", session.actor_id
         elif rec is None:
             err("INTEGRITY_ERROR", f"surface {sid} does not exist in this conversation; send createSurface first")
             continue
@@ -444,6 +455,11 @@ class SlackOps:
     ephemeral: SlackCall   # (channel, user, text, thread_ts) -> {}
     open_view: Optional[SlackCall] = None    # (trigger_id, view) -> {"view": {...}}
     update_view: Optional[SlackCall] = None  # (view_id, view) -> {}
+    push_view: Optional[SlackCall] = None    # (trigger_id, view) -> {}  (views.push: nested modal)
+    publish_view: Optional[SlackCall] = None  # (user_id, view) -> {}  (views.publish: App Home)
+    start_stream: Optional[SlackCall] = None  # chat.startStream (channel, thread_ts, chunks, task_display_mode, ...)
+    append_stream: Optional[SlackCall] = None  # chat.appendStream (channel, ts, chunks)
+    stop_stream: Optional[SlackCall] = None   # chat.stopStream (channel, ts, chunks?, blocks?)
 
 
 async def commit(store: SurfaceStore, session: Session, work: dict, slack: SlackOps,
@@ -462,7 +478,15 @@ async def commit(store: SurfaceStore, session: Session, work: dict, slack: Slack
         if throttle is not None:
             await throttle.wait(key)
         if rec is None:
+            if old and old.get("surface") == "home":
+                if slack.publish_view is not None and old.get("home_user"):
+                    await slack.publish_view(user_id=old["home_user"], view={"type": "home", "blocks": [
+                        {"type": "context", "elements": [{"type": "mrkdwn", "text": "_(closed)_"}]}]})
+                store.delete(key)
+                results.append({"surfaceId": key.split(":", 1)[1], "op": "deleted"})
+                continue
             if old and old.get("ts"):
+                await streaming.stop(slack, old)
                 title = plain(render_surface(old, interactive=False).text)
                 await slack.update(channel=old["channel"], ts=old["ts"], text=f"Closed card: {clip(title, 200)}", blocks=[
                     {"type": "context", "elements": [{"type": "mrkdwn", "text": f"🗑️ ~{esc(clip(title, 2800))}~ (closed)"}]}])
@@ -474,12 +498,20 @@ async def commit(store: SurfaceStore, session: Session, work: dict, slack: Slack
             rendered.inputs, rendered.buttons, rendered.tabs, rendered.live, rendered.modals)
         agent_calls = register_agent_calls(rec, rendered)
         had_ts = bool(rec.get("ts"))
-        resp, rendered = await write_card(slack, rec, rendered)
-        if had_ts:
-            op = "updated"
+        if rec.get("surface") == "home":
+            await publish_home(slack, key, rec, rendered)
+            op = "published"
         else:
-            rec["ts"], rec["channel"] = resp.get("ts"), resp.get("channel") or rec["channel"]
-            op = "posted"
+            streamed = await streaming.write(slack, rec, rendered)
+            if streamed is not None:
+                resp = streamed
+            else:
+                resp, rendered = await write_card(slack, rec, rendered)
+            if had_ts:
+                op = "streamed" if streamed is not None else "updated"
+            else:
+                rec["ts"], rec["channel"] = resp.get("ts"), resp.get("channel") or rec["channel"]
+                op = "streaming" if streamed is not None else "posted"
         store.put(key, rec)
         results.append({"surfaceId": rec["surfaceId"], "op": op, "blocks": len(rendered.blocks),
                         "buttons": len(rendered.buttons), "inputs": len(rendered.inputs),
@@ -574,8 +606,9 @@ IMMEDIATE = Throttle(interval=0.0)
 
 def render_record(rec: dict, **kw: Any):
     """Render a stored surface as it should currently look (frozen cards keep their footer;
-    cards Slack rejected once stay in conservative ``safe`` mode)."""
+    cards Slack rejected once stay in conservative ``safe`` mode; App Home records render as views)."""
     kw.setdefault("safe", bool(rec.get("safe")))
+    kw.setdefault("mode", "home" if rec.get("surface") == "home" else "message")
     if rec.get("frozen"):
         return render_surface(rec, interactive=False, footer=rec.get("footer"), **kw)
     return render_surface(rec, **kw)
@@ -620,6 +653,18 @@ async def write_card(slack: SlackOps, rec: dict, rendered: Any) -> tuple[dict, A
         return await send(safe), safe
 
 
+def home_view(key: str, rendered: Any) -> dict:
+    """The App Home ``home`` view for a rendered surface (``views.publish``)."""
+    return {"type": "home", "blocks": rendered.blocks, "callback_id": "a2ui:home",
+            "private_metadata": json.dumps({"k": key, "h": 1}, separators=(",", ":"))}
+
+
+async def publish_home(slack: SlackOps, key: str, rec: dict, rendered: Any) -> None:
+    if slack.publish_view is None:
+        raise RuntimeError("this Slack client cannot publish App Home views (views.publish)")
+    await slack.publish_view(user_id=rec.get("home_user") or "", view=home_view(key, rendered))
+
+
 async def refresh(store: SurfaceStore, key: str, rec: dict, slack: SlackOps,
                   inject: Optional[Callable[[str, str], bool]] = None) -> None:
     """Re-render *rec* locally (no agent turn) and edit its Slack message. Agent-side functions
@@ -633,13 +678,18 @@ async def refresh(store: SurfaceStore, key: str, rec: dict, slack: SlackOps,
         if envelopes and not deliver(inject, rpc_event(rec, envelopes)):
             forget_agent_calls(rec, envelopes)  # not delivered: a later render retries
     store.put(key, rec)
-    if rec.get("ts"):
-        await write_card(slack, rec, rendered)
+    if rec.get("surface") == "home":
+        await publish_home(slack, key, rec, rendered)
+    elif rec.get("ts"):
+        if await streaming.write(slack, rec, rendered) is None:
+            await write_card(slack, rec, rendered)
         store.put(key, rec)
 
 
 def _state_values(body: dict) -> dict:
-    return ((body.get("state") or {}).get("values") or {}) if isinstance(body, dict) else {}
+    if not isinstance(body, dict):
+        return {}
+    return (body.get("state") or {}).get("values") or ((body.get("view") or {}).get("state") or {}).get("values") or {}
 
 
 async def handle_click(body: dict, action: dict, *, store: SurfaceStore, slack: SlackOps,
@@ -649,7 +699,10 @@ async def handle_click(body: dict, action: dict, *, store: SurfaceStore, slack: 
     """Everything after ``ack()``. Returns a short outcome code (tests and logs)."""
     channel, ts, thread_ts, user_id = _origin(body)
     action_id = str(action.get("action_id") or "")
-    if isinstance(body.get("view"), dict) and (body.get("container") or {}).get("type", "view") == "view":
+    if action_id in AUTH_PROVIDER_ACTIONS or (action.get("selected_option") or {}).get("value") == "auth_provider_disconnect":
+        return await _handle_auth(body, action, store=store, slack=slack, inject=inject, authorize=authorize)
+    in_view = isinstance(body.get("view"), dict) and (body.get("container") or {}).get("type", "view") == "view"
+    if in_view and not _is_home(body):
         return await _handle_view_action(body, action, store=store, slack=slack, inject=inject,
                                          authorize=authorize)
     if action_id.startswith(MODAL_ACTION):
@@ -661,26 +714,20 @@ async def handle_click(body: dict, action: dict, *, store: SurfaceStore, slack: 
                                    inject=inject)
     if not action_id.startswith(BUTTON_ACTION):
         return "ignored"  # input elements send nothing on their own; stray selects just ack
-    found = store.find_by_message(channel, ts)
+    found = _locate(body, store)
     if found is None:
-        await slack.ephemeral(channel=channel, user=user_id, thread_ts=thread_ts or None,
-                              text="This card is no longer connected to the agent.")
+        await _notice(slack, channel, user_id, thread_ts, "This card is no longer connected to the agent.")
         return "unknown_card"
     key, rec = found
     refusal = authorize(rec.get("authority") or {}, user_id)
     if refusal:
-        await slack.ephemeral(channel=channel, user=user_id, thread_ts=thread_ts or None, text=refusal)
+        await _notice(slack, channel, user_id, thread_ts, refusal)
         return "refused"
     if rec.get("frozen"):
-        await slack.ephemeral(channel=channel, user=user_id, thread_ts=thread_ts or None,
-                              text="An answer was already sent. Wait for the agent to update the card.")
+        await _notice(slack, channel, user_id, thread_ts,
+                      "An answer was already sent. Wait for the agent to update the card.")
         return "already_sent"
-    try:
-        value = json.loads(action.get("value") or (action.get("selected_option") or {}).get("value") or "{}")
-    except ValueError:
-        value = {}
-    component_id = str(value.get("c") or (rec.get("buttons") or {}).get(action_id, {}).get("component") or "")
-    scope = str(value.get("p") or (rec.get("buttons") or {}).get(action_id, {}).get("scope") or "")
+    component_id, scope, extra = _press_target(action, rec.get("buttons") or {})
     apply_state_values(rec.setdefault("dataModel", {}), rec.get("inputs") or {}, _state_values(body))
     failures = press_failures(rec, component_id, scope)
     ui = rec.setdefault("ui", {})
@@ -693,15 +740,55 @@ async def handle_click(body: dict, action: dict, *, store: SurfaceStore, slack: 
             store.put(key, rec)
         lines = [f"• {f.get('message') or 'Invalid value'}" for fs in failures.values() for f in fs
                  if (f.get("severity") or "error") == "error"]
-        await slack.ephemeral(channel=channel, user=user_id, thread_ts=thread_ts or None,
-                              text=clip("Please fix the form first:\n" + "\n".join(lines), 3000))
+        await _notice(slack, channel, user_id, thread_ts,
+                      clip("Please fix the form first:\n" + "\n".join(lines), 3000))
         return "checks_failed"
     ui.pop("checkErrors", None)
     label = next((el.get("text", {}).get("text") for blk in (body.get("message") or {}).get("blocks") or []
                   if blk.get("type") == "actions" for el in blk.get("elements") or [] if el.get("action_id") == action_id),
                  None)
+    if extra.get("feedback"):
+        label = "👍" if extra["feedback"] == "positive" else "👎"
     return await _dispatch(rec, key, component_id, scope, user_id, label, store=store, slack=slack, inject=inject,
-                           channel=channel, thread_ts=thread_ts)
+                           channel=channel, thread_ts=thread_ts, extra=extra or None)
+
+
+def _press_target(action: dict, buttons: dict) -> tuple[str, str, dict]:
+    """``(component id, scope, extra context)`` of a pressed button / overflow option / feedback
+    button / data-table action cell. ``extra`` holds what the Slack element itself carries."""
+    action_id = str(action.get("action_id") or "")
+    try:
+        value = json.loads(action.get("value") or (action.get("selected_option") or {}).get("value") or "{}")
+    except ValueError:
+        value = {}
+    value = value if isinstance(value, dict) else {}
+    info = buttons.get(action_id) or {}
+    component_id = str(value.get("c") or info.get("component") or "")
+    scope = str(value.get("p") or info.get("scope") or "")
+    extra = dict(info.get("extra") or {})
+    if value.get("f") in ("positive", "negative"):
+        extra["feedback"] = value["f"]
+    return component_id, scope, extra
+
+
+def _is_home(body: dict) -> bool:
+    return isinstance(body.get("view"), dict) and body["view"].get("type") == "home"
+
+
+def _locate(body: dict, store: SurfaceStore) -> Optional[tuple[str, dict]]:
+    """The surface record an interaction belongs to: the App Home view's record, else the message's."""
+    if _is_home(body):
+        try:
+            meta = json.loads(body["view"].get("private_metadata") or "{}")
+        except ValueError:
+            meta = {}
+        rec = store.get(str(meta.get("k") or "")) if meta.get("h") else None
+        if rec is None:
+            user = (body.get("user") or {}).get("id") or ""
+            return store.find_home(user) if user and hasattr(store, "find_home") else None
+        return str(meta["k"]), rec
+    channel, ts, _thread, _user = _origin(body)
+    return store.find_by_message(channel, ts)
 
 
 async def _dispatch(rec: dict, key: str, component_id: str, scope: str, user_id: str, label: Optional[str], *,
@@ -825,8 +912,7 @@ async def _handle_tab(body: dict, action: dict, *, store: SurfaceStore, slack: S
 
     Anyone who can see the card may switch tabs (it only changes what is shown); typed input is
     folded into the data model first so it survives the re-render."""
-    channel, ts, _thread_ts, _user = _origin(body)
-    found = store.find_by_message(channel, ts)
+    found = _locate(body, store)
     if found is None:
         return "unknown_card"
     key, rec = found
@@ -851,8 +937,7 @@ async def _handle_input(body: dict, action: dict, *, store: SurfaceStore, slack:
                         inject: Optional[Callable[[str, str], bool]] = None) -> str:
     """An input changed (``dispatch_action``): fold the new values into the data model and, when
     other components depend on them, schedule a throttled local re-render. No agent turn."""
-    channel, ts, _thread_ts, _user = _origin(body)
-    found = store.find_by_message(channel, ts)
+    found = _locate(body, store)
     if found is None:
         return "ignored"
     key, rec = found
@@ -910,17 +995,17 @@ async def _open_modal(body: dict, action: dict, *, store: SurfaceStore, slack: S
                       authorize: Callable[[dict, str], Optional[str]]) -> str:
     """A Modal trigger was pressed: open the modal content as a Slack modal (``views.open``)."""
     channel, ts, thread_ts, user_id = _origin(body)
-    found = store.find_by_message(channel, ts)
+    found = _locate(body, store)
     if found is None:
         return "unknown_card"
     key, rec = found
     refusal = authorize(rec.get("authority") or {}, user_id)
     if refusal:
-        await slack.ephemeral(channel=channel, user=user_id, thread_ts=thread_ts or None, text=refusal)
+        await _notice(slack, channel, user_id, thread_ts, refusal)
         return "refused"
     if rec.get("frozen"):
-        await slack.ephemeral(channel=channel, user=user_id, thread_ts=thread_ts or None,
-                              text="An answer was already sent. Wait for the agent to update the card.")
+        await _notice(slack, channel, user_id, thread_ts,
+                      "An answer was already sent. Wait for the agent to update the card.")
         return "already_sent"
     info = (rec.get("modals") or {}).get(str(action.get("action_id") or "")) or {}
     if not info:
@@ -930,8 +1015,7 @@ async def _open_modal(body: dict, action: dict, *, store: SurfaceStore, slack: S
     store.put(key, rec)
     meta = {"k": key, "m": info["modal"], "p": info.get("scope") or "", "i": info.get("index")}
     if slack.open_view is None or not body.get("trigger_id"):
-        await slack.ephemeral(channel=channel, user=user_id, thread_ts=thread_ts or None,
-                              text="This card's dialog cannot be opened here.")
+        await _notice(slack, channel, user_id, thread_ts, "This card's dialog cannot be opened here.")
         return "no_modal"
     await slack.open_view(trigger_id=body["trigger_id"], view=_modal(rec, meta).view)
     return "modal_opened"
@@ -990,20 +1074,22 @@ async def _handle_view_action(body: dict, action: dict, *, store: SurfaceStore, 
         store.put(key, rec)
         await _update_view(slack, body, _modal(rec, meta).view)
         return "live_update"
+    if action_id.startswith(MODAL_ACTION):
+        # A Modal inside the modal: push a second view (views.push; Slack keeps up to 3).
+        nested = current.modals.get(action_id) or {}
+        store.put(key, rec)
+        if not nested or slack.push_view is None or not body.get("trigger_id"):
+            return "no_modal"
+        meta2 = {"k": key, "m": nested["modal"], "p": nested.get("scope") or "", "i": nested.get("index")}
+        await slack.push_view(trigger_id=body["trigger_id"], view=_modal(rec, meta2).view)
+        return "modal_pushed"
     if not action_id.startswith(BUTTON_ACTION):
         return "ignored"
     refusal = authorize(rec.get("authority") or {}, user_id)
     if refusal:
         await _update_view(slack, body, _modal(rec, meta, notice=refusal).view)
         return "refused"
-    info = current.buttons.get(action_id) or {}
-    if not info and action.get("selected_option"):  # an overflow menu option stands for a button
-        try:
-            picked = json.loads((action.get("selected_option") or {}).get("value") or "{}")
-            info = {"component": picked.get("c"), "scope": picked.get("p") or ""}
-        except ValueError:
-            info = {}
-    component_id, scope = str(info.get("component") or ""), str(info.get("scope") or "")
+    component_id, scope, extra = _press_target(action, current.buttons)
     failures = _modal_failures(rec, meta, component_id, scope)
     if failures:
         ui["checkErrors"] = failures
@@ -1012,10 +1098,90 @@ async def _handle_view_action(body: dict, action: dict, *, store: SurfaceStore, 
         return "checks_failed"
     ui.pop("checkErrors", None)
     outcome = await _dispatch(rec, key, component_id, scope, user_id, None, store=store, slack=slack, inject=inject,
-                              channel=rec.get("channel") or "", thread_ts=rec.get("thread_ts") or "")
+                              channel=rec.get("channel") or "", thread_ts=rec.get("thread_ts") or "", extra=extra or None)
     if outcome == "injected":
         await _update_view(slack, body, _modal(rec, meta, notice="✅ Sent to the agent.").view)
     return outcome
+
+
+async def _handle_auth(body: dict, action: dict, *, store: SurfaceStore, slack: SlackOps,
+                       inject: Callable[[str, str], bool], authorize: Callable[[dict, str], Optional[str]]) -> str:
+    """Auth provider block clicks (blocks/auth-provider-block): fixed action ids
+    ``auth_provider_connect`` / ``auth_provider_disconnect`` carry the provider ``value``; a
+    Disconnect picked from the accessory overflow arrives with ``selected_option.value`` set to
+    ``auth_provider_disconnect`` and no provider. Runs the AuthProvider's ``action`` with
+    ``{provider, op}`` in the event context."""
+    user_id = (body.get("user") or {}).get("id") or ""
+    aid = str(action.get("action_id") or "")
+    op = "connect" if aid == "auth_provider_connect" else "disconnect"
+    view_meta = None
+    if isinstance(body.get("view"), dict) and not _is_home(body):
+        found3 = _view_record(body, store)
+        if found3 is None:
+            return "unknown_card"
+        key, rec, view_meta = found3
+        providers = _modal(rec, view_meta).auth
+    else:
+        found = _locate(body, store)
+        if found is None:
+            return "unknown_card"
+        key, rec = found
+        providers = render_record(rec).auth
+    value = str(action.get("value") or "")
+    if value not in providers and len(providers) == 1:
+        value = next(iter(providers))
+    info = providers.get(value)
+    if not info or not (find_component(rec, info["component"]) or {}).get("action"):
+        return "ignored"  # no agent action: the provider's own auth_url / disconnect_url did the work
+    refusal = authorize(rec.get("authority") or {}, user_id)
+    if refusal or rec.get("frozen"):
+        return "refused" if refusal else "already_sent"
+    outcome = await _dispatch(rec, key, info["component"], info.get("scope") or "", user_id, op.capitalize(),
+                              store=store, slack=slack, inject=inject, channel=rec.get("channel") or "",
+                              thread_ts=rec.get("thread_ts") or "", extra={"provider": value, "op": op})
+    if view_meta is not None and outcome == "injected":
+        await _update_view(slack, body, _modal(rec, view_meta, notice="✅ Sent to the agent.").view)
+    return outcome
+
+
+def handle_options(body: dict, *, store: SurfaceStore) -> dict:
+    """``block_suggestion`` for an external select (block-elements/select-menu-element
+    #external_select): the Select's ``options`` (literal or bound), filtered by the typed text,
+    at most 100. Answer within 3 seconds; nothing reaches the agent."""
+    if isinstance(body.get("view"), dict) and not _is_home(body):
+        found3 = _view_record(body, store)
+        found = (found3[0], found3[1]) if found3 else None
+    else:
+        container = body.get("container") or {}
+        if _is_home(body):
+            found = _locate(body, store)
+        else:
+            found = store.find_by_message(str(container.get("channel_id") or (body.get("channel") or {}).get("id") or ""),
+                                          str(container.get("message_ts") or ""))
+    aid = str(body.get("action_id") or "")
+    if found is None or not aid.startswith(INPUT_ACTION):
+        return {"options": []}
+    _key, rec = found
+    inst = aid[len(INPUT_ACTION):]
+    cid, _, scope = inst.partition("@")
+    comp = find_component(rec, cid) or {}
+    ev = Evaluator(rec.get("dataModel") or {}, catalog_id=str(rec.get("catalogId") or _catalog.BASIC_CATALOG_ID))
+    from .functions import Scope
+    raw = ev.resolve(comp.get("options"), Scope(scope))
+    query = str(body.get("value") or "").casefold()
+    out = []
+    for o in raw if isinstance(raw, list) else []:
+        if isinstance(o, (str, int, float)):
+            o = {"label": str(o), "value": str(o)}
+        if not isinstance(o, dict):
+            continue
+        label, value = to_text(o.get("label")) or to_text(o.get("value")), to_text(o.get("value"))
+        if query and query not in label.casefold() and query not in value.casefold():
+            continue
+        out.append({"text": {"type": "plain_text", "text": clip(label or value or " ", 75)}, "value": clip(value or " ", 150)})
+        if len(out) >= 100:
+            break
+    return {"options": out}
 
 
 async def handle_view_submission(body: dict, *, store: SurfaceStore, slack: SlackOps,

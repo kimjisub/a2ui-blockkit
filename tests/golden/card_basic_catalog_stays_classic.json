@@ -1,0 +1,13 @@
+{
+  "text": "Plain card",
+  "blocks": [
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "Plain card"
+      }
+    }
+  ],
+  "warnings": []
+}

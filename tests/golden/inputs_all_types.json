@@ -1,0 +1,211 @@
+{
+  "text": "Name · Email · Site · Count · Notes · Body · Extras · Size · Date · Time · When",
+  "blocks": [
+    {
+      "type": "input",
+      "block_id": "a2ui:b:t1",
+      "optional": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Name",
+        "emoji": true
+      },
+      "element": {
+        "type": "plain_text_input",
+        "multiline": false,
+        "initial_value": "Ada",
+        "action_id": "a2ui:in:t1"
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "a2ui:b:t2",
+      "optional": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Email",
+        "emoji": true
+      },
+      "element": {
+        "type": "email_text_input",
+        "action_id": "a2ui:in:t2"
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "a2ui:b:t3",
+      "optional": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Site",
+        "emoji": true
+      },
+      "element": {
+        "type": "url_text_input",
+        "action_id": "a2ui:in:t3"
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "a2ui:b:t4",
+      "optional": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Count",
+        "emoji": true
+      },
+      "element": {
+        "type": "number_input",
+        "is_decimal_allowed": true,
+        "initial_value": "3",
+        "action_id": "a2ui:in:t4"
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "a2ui:b:t5",
+      "optional": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Notes",
+        "emoji": true
+      },
+      "element": {
+        "type": "plain_text_input",
+        "multiline": true,
+        "action_id": "a2ui:in:t5"
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "a2ui:b:rt",
+      "optional": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Body",
+        "emoji": true
+      },
+      "element": {
+        "type": "rich_text_input",
+        "action_id": "a2ui:in:rt"
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "a2ui:b:cb",
+      "optional": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Extras",
+        "emoji": true
+      },
+      "element": {
+        "type": "checkboxes",
+        "options": [
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Wifi",
+              "emoji": true
+            },
+            "value": "wifi"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "Parking",
+              "emoji": true
+            },
+            "value": "park"
+          }
+        ],
+        "action_id": "a2ui:in:cb"
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "a2ui:b:radio",
+      "optional": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Size",
+        "emoji": true
+      },
+      "element": {
+        "type": "radio_buttons",
+        "options": [
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "S",
+              "emoji": true
+            },
+            "value": "s"
+          },
+          {
+            "text": {
+              "type": "plain_text",
+              "text": "M",
+              "emoji": true
+            },
+            "value": "m"
+          }
+        ],
+        "initial_option": {
+          "text": {
+            "type": "plain_text",
+            "text": "M",
+            "emoji": true
+          },
+          "value": "m"
+        },
+        "action_id": "a2ui:in:radio"
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "a2ui:b:d",
+      "optional": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Date",
+        "emoji": true
+      },
+      "element": {
+        "type": "datepicker",
+        "initial_date": "2026-12-24",
+        "action_id": "a2ui:in:d"
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "a2ui:b:tm",
+      "optional": true,
+      "label": {
+        "type": "plain_text",
+        "text": "Time",
+        "emoji": true
+      },
+      "element": {
+        "type": "timepicker",
+        "initial_time": "09:30",
+        "action_id": "a2ui:in:tm"
+      }
+    },
+    {
+      "type": "input",
+      "block_id": "a2ui:b:dt",
+      "optional": true,
+      "label": {
+        "type": "plain_text",
+        "text": "When",
+        "emoji": true
+      },
+      "element": {
+        "type": "datetimepicker",
+        "action_id": "a2ui:in:dt"
+      }
+    }
+  ],
+  "warnings": []
+}

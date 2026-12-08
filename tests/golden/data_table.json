@@ -1,0 +1,107 @@
+{
+  "text": "Open tickets",
+  "blocks": [
+    {
+      "type": "data_table",
+      "caption": "Open tickets",
+      "rows": [
+        [
+          {
+            "type": "raw_text",
+            "text": "Key"
+          },
+          {
+            "type": "raw_text",
+            "text": "Age (d)"
+          },
+          {
+            "type": "raw_text",
+            "text": "Link"
+          },
+          {
+            "type": "raw_text",
+            "text": "Action"
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "T-1"
+          },
+          {
+            "type": "raw_number",
+            "value": 3,
+            "text": "3"
+          },
+          {
+            "type": "rich_text",
+            "elements": [
+              {
+                "type": "rich_text_section",
+                "elements": [
+                  {
+                    "type": "link",
+                    "url": "https://example.com/1",
+                    "text": "open"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "action_cell",
+            "element": {
+              "type": "button",
+              "action_id": "a2ui:btn:root:r0",
+              "text": {
+                "type": "plain_text",
+                "text": "Close",
+                "emoji": true
+              },
+              "value": "{\"c\":\"root\",\"p\":\"/tickets/0\"}"
+            },
+            "fallback": {
+              "type": "raw_text",
+              "text": "Close"
+            }
+          }
+        ],
+        [
+          {
+            "type": "raw_text",
+            "text": "T-2"
+          },
+          {
+            "type": "raw_number",
+            "value": 11,
+            "text": "11"
+          },
+          {
+            "type": "raw_text",
+            "text": "—"
+          },
+          {
+            "type": "action_cell",
+            "element": {
+              "type": "button",
+              "action_id": "a2ui:btn:root:r1",
+              "text": {
+                "type": "plain_text",
+                "text": "Close",
+                "emoji": true
+              },
+              "value": "{\"c\":\"root\",\"p\":\"/tickets/1\"}"
+            },
+            "fallback": {
+              "type": "raw_text",
+              "text": "Close"
+            }
+          }
+        ]
+      ],
+      "page_size": 10,
+      "row_header_column_index": 0
+    }
+  ],
+  "warnings": []
+}

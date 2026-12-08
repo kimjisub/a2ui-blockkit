@@ -1,0 +1,50 @@
+{
+  "text": "*Status* Green · *Owner* Ada",
+  "blocks": [
+    {
+      "type": "layout",
+      "label": "Summary",
+      "rows": [
+        {
+          "items": [
+            {
+              "block": {
+                "type": "section",
+                "text": {
+                  "type": "mrkdwn",
+                  "text": "_Status_\nGreen"
+                }
+              },
+              "width": "narrow"
+            },
+            {
+              "block": {
+                "type": "section",
+                "text": {
+                  "type": "mrkdwn",
+                  "text": "_Owner_\nAda"
+                }
+              },
+              "width": "wide",
+              "horizontal_alignment": "end"
+            }
+          ]
+        },
+        {
+          "items": [
+            {
+              "block": {
+                "type": "image",
+                "image_url": "https://example.com/c.png",
+                "alt_text": "chart"
+              }
+            }
+          ]
+        }
+      ],
+      "is_label_visible": true,
+      "grid_lines": "rows"
+    }
+  ],
+  "warnings": []
+}

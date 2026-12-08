@@ -1,0 +1,23 @@
+{
+  "text": "Candy",
+  "blocks": [
+    {
+      "type": "data_visualization",
+      "title": "Candy",
+      "chart": {
+        "type": "pie",
+        "segments": [
+          {
+            "label": "Kit Kat",
+            "value": 45
+          },
+          {
+            "label": "Twix",
+            "value": 28
+          }
+        ]
+      }
+    }
+  ],
+  "warnings": []
+}

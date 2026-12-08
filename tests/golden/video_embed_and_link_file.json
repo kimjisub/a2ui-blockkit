@@ -1,0 +1,38 @@
+{
+  "text": "Demo · Raw file · report.pdf",
+  "blocks": [
+    {
+      "type": "video",
+      "video_url": "https://www.youtube.com/embed/x",
+      "thumbnail_url": "https://i.ytimg.com/x.jpg",
+      "alt_text": "Demo",
+      "title": {
+        "type": "plain_text",
+        "text": "Demo",
+        "emoji": true
+      },
+      "title_url": "https://www.youtube.com/watch?v=x",
+      "description": {
+        "type": "plain_text",
+        "text": "Two minutes",
+        "emoji": true
+      },
+      "provider_name": "YouTube"
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "🎬 <https://example.com/v.mp4|Raw file>"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "📎 <https://example.com/r.pdf|report.pdf>"
+      }
+    }
+  ],
+  "warnings": []
+}

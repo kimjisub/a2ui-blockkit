@@ -48,48 +48,29 @@ it is used after Slack rejected a richer render with ``invalid_blocks``.
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from . import catalog as _catalog
+from .blockkit import (ACTION_PREFIX, BLOCK_PREFIX, BUTTON_ACTION, INPUT_ACTION, MAX_ACTION_ELEMENTS,  # noqa: F401
+                       MAX_BLOCKS, MAX_BUTTON_VALUE, MAX_CONTEXT_ELEMENTS, MAX_FALLBACK_TEXT, MAX_HEADER_TEXT,
+                       MAX_ID, MAX_INLINE_CHOICES, MAX_INPUT_LABEL, MAX_MARKDOWN_CHARS, MAX_MODAL_BLOCKS,
+                       MAX_OVERFLOW_OPTIONS, MAX_PLAIN_LABEL, MAX_SECTION_TEXT, MAX_SELECT_OPTIONS, MAX_TAB_BUTTONS,
+                       MAX_TABLE_CHARS, MAX_TABLE_COLUMNS, MAX_TABLE_ROWS, MAX_TABLES, MAX_VIEW_TEXT, MODAL_ACTION,
+                       MODAL_CALLBACK, OVERFLOW_ACTION, TAB_ACTION, _MD_BOLD, _MD_BULLET, _MD_HEADING, _MD_LINK,
+                       _MD_STRIKE, Block, clip, esc, md_to_mrkdwn, plain)
+from .blockkit import pt as _pt
+from .blockkit import safe_id as _safe_id
+from .blockkit import section_blocks as _section
+from .blockkit import short_id as _short_id  # noqa: F401
 from .functions import (EvalError, Evaluator, Scope, call_key, check_results, get_path, join_path,  # noqa: F401
                         pointer_tokens, safe_url, set_path, to_bool, to_text)
+from .slack_blocks import SlackBlocksMixin, block_weight, has_interactive
 
-MAX_BLOCKS = 50
-MAX_MODAL_BLOCKS = 100
-MAX_VIEW_TEXT = 24      # modal title / submit / close labels
-MAX_SECTION_TEXT = 3000
-MAX_HEADER_TEXT = 150
-MAX_PLAIN_LABEL = 75
-MAX_BUTTON_VALUE = 2000
-MAX_ID = 255
-MAX_CONTEXT_ELEMENTS = 10
-MAX_ACTION_ELEMENTS = 25
-MAX_SELECT_OPTIONS = 100
-MAX_INLINE_CHOICES = 5  # radio buttons / checkboxes up to this many options, a select beyond
-MAX_MARKDOWN_CHARS = 12_000  # cumulative limit of markdown blocks in one message
-MAX_OVERFLOW_OPTIONS = 5
-MAX_INPUT_LABEL = 2000
-MAX_FALLBACK_TEXT = 3000
 MAX_DEPTH = 24
 MAX_AGENT_CALLS = 10    # pending callAgentFunction requests one render may start
-MAX_TABLES = 1          # Slack renders at most one table block per message
-MAX_TABLE_ROWS = 100
-MAX_TABLE_COLUMNS = 20
-MAX_TABLE_CHARS = 10_000
-
-ACTION_PREFIX = "a2ui:"
-BUTTON_ACTION = ACTION_PREFIX + "btn:"
-OVERFLOW_ACTION = BUTTON_ACTION + "ovf:"   # an overflow menu of borderless buttons (routes like a button)
-INPUT_ACTION = ACTION_PREFIX + "in:"
-TAB_ACTION = ACTION_PREFIX + "tab:"
-MODAL_ACTION = ACTION_PREFIX + "modal:"
-MODAL_CALLBACK = ACTION_PREFIX + "modal"
-MAX_TAB_BUTTONS = 5     # more tabs than this become a static_select
-BLOCK_PREFIX = ACTION_PREFIX + "b:"
 
 # Every icon name of the v1.0 basic catalog, plus a few common snake_case aliases.
 _ICONS = {
@@ -125,6 +106,9 @@ def _normalize_value(value: Any) -> Any:
                 return _normalize_value(value[key])
             if key == "path" and isinstance(value["path"], str):
                 return {"@path": value["path"]}
+        if isinstance(value.get("call"), str) and "@call" not in value and set(value) <= {"call", "args", "returnType"}:
+            # v0.9 / A2UI Composer function call spelling
+            return {"@call": value["call"], **{k: _normalize_value(v) for k, v in value.items() if k != "call"}}
         return {k: _normalize_value(v) for k, v in value.items()}
     if isinstance(value, list):
         return [_normalize_value(v) for v in value]
@@ -198,6 +182,7 @@ _BLOCK_MARKDOWN = re.compile(r"(?m)^\s{0,3}(?:[-*+]\s|\d+[.)]\s|>\s?|```|\|.*\||
 _HEX_COLOR = re.compile(r"^#?[0-9a-fA-F]{6}$")
 
 Block = dict[str, Any]
+_ = Block  # re-exported from blockkit
 
 
 @dataclass
@@ -223,92 +208,22 @@ class Rendered:
     agent_calls: list[dict] = field(default_factory=list)
     # legacy attachments carrying a colour bar (trailing Cards with a slack.color extension)
     attachments: list[dict] = field(default_factory=list)
+    # root Plan / TaskCard as stream content: {"mode": "plan"|"timeline", "title", "tasks": [task objects]}
+    stream: Optional[dict] = None
+    # AuthProvider value -> {"component", "scope"} (fixed auth_provider_* action ids route through it)
+    auth: dict[str, dict] = field(default_factory=dict)
 
 
 # --- data model and dynamic values (see functions.py) -------------------------------
 
 Ctx = Scope  # a render scope: base path for relative bindings + list-template index
 
-# --- text helpers -------------------------------------------------------------------
-
-def esc(text: str) -> str:
-    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-
-
-def clip(text: str, limit: int) -> str:
-    text = text or ""
-    return text if len(text) <= limit else text[: max(limit - 1, 0)].rstrip() + "…"
-
-
-_MD_LINK = re.compile(r"(?<!!)\[([^\]]+)\]\((https?://[^)\s]+)\)")
-_MD_BOLD = re.compile(r"\*\*(.+?)\*\*|__(.+?)__")
-_MD_STRIKE = re.compile(r"~~(.+?)~~")
-_MD_HEADING = re.compile(r"^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$")
-_MD_BULLET = re.compile(r"^(\s*)[-*+]\s+")
-
-
-def md_to_mrkdwn(text: str) -> str:
-    """Simple markdown (what A2UI Text allows) -> Slack mrkdwn, escaping &<> first."""
-    out = []
-    for line in esc(text or "").split("\n"):
-        m = _MD_HEADING.match(line)
-        if m:
-            line = f"*{m.group(2)}*"
-        line = _MD_BULLET.sub(lambda mm: mm.group(1) + "• ", line)
-        out.append(line)
-    text = "\n".join(out)
-    text = _MD_LINK.sub(lambda m: f"<{m.group(2)}|{m.group(1)}>", text)
-    text = _MD_BOLD.sub(lambda m: "\x00" + (m.group(1) or m.group(2)) + "\x00", text)
-    text = re.sub(r"(?<![\w*])\*(?!\s)([^*\n]+?)(?<!\s)\*(?![\w*])", r"_\1_", text)  # *it* -> _it_
-    text = text.replace("\x00", "*")
-    return _MD_STRIKE.sub(r"~\1~", text)
-
-
-def plain(text: str) -> str:
-    """Markdown stripped to plain text (labels, header, fallback)."""
-    text = _MD_LINK.sub(r"\1", text or "")
-    text = _MD_BOLD.sub(lambda m: m.group(1) or m.group(2), text)
-    text = re.sub(r"^\s{0,3}#{1,6}\s+", "", text, flags=re.M)
-    return text.replace("`", "").strip()
-
-
-def _pt(text: str, limit: int = MAX_PLAIN_LABEL) -> dict:
-    return {"type": "plain_text", "text": clip(plain(text) or " ", limit), "emoji": True}
-
-
-def _section(mrkdwn: str) -> list[Block]:
-    """One or more section blocks (split on lines so none exceeds 3000 chars)."""
-    mrkdwn = mrkdwn.strip() or " "
-    chunks, cur = [], ""
-    for line in mrkdwn.split("\n"):
-        while len(line) > MAX_SECTION_TEXT:
-            if cur:
-                chunks.append(cur)
-                cur = ""
-            chunks.append(line[:MAX_SECTION_TEXT])
-            line = line[MAX_SECTION_TEXT:]
-        if len(cur) + len(line) + 1 > MAX_SECTION_TEXT:
-            chunks.append(cur)
-            cur = line
-        else:
-            cur = f"{cur}\n{line}" if cur else line
-    if cur:
-        chunks.append(cur)
-    return [{"type": "section", "text": {"type": "mrkdwn", "text": c}} for c in chunks]
-
-
-def _short_id(text: str) -> str:
-    return hashlib.sha1(text.encode("utf-8")).hexdigest()[:10]
-
-
-def _safe_id(prefix: str, raw: str) -> str:
-    candidate = prefix + raw
-    return candidate if len(candidate) <= MAX_ID else prefix + _short_id(raw)
+# --- text helpers: see blockkit.py --------------------------------------------------
 
 
 # --- renderer -----------------------------------------------------------------------
 
-class _Renderer:
+class _Renderer(SlackBlocksMixin):
     def __init__(self, surface: dict, interactive: bool, mode: str = "message", safe: bool = False,
                  validate: bool = False):
         self.surface_id = str(surface.get("surfaceId") or "surface")
@@ -348,6 +263,9 @@ class _Renderer:
         self.warnings: list[str] = []
         self.fallback: list[str] = []
         self._ids: set[str] = set()
+        self.stream: Optional[dict] = None
+        self.auth: dict[str, dict] = {}
+        self._layout_overflow: Optional[list] = None
 
     # ids ---------------------------------------------------------------------------
     def _uid(self, base: str) -> str:
@@ -382,7 +300,7 @@ class _Renderer:
         text = clip(joined or "A2UI card", MAX_FALLBACK_TEXT)
         return Rendered(self.blocks, text, self.inputs, self.buttons, self.warnings, list(self.ev.errors),
                         check_failures=self.check_failures, tabs=self.tabs, live=self.live, modals=self.modals,
-                        agent_calls=self.agent_calls, attachments=self.attachments)
+                        agent_calls=self.agent_calls, attachments=self.attachments, stream=self.stream, auth=self.auth)
 
     def children_of(self, comp: dict, ctx: Ctx) -> list[tuple[str, Ctx]]:
         kids = comp.get("children")
@@ -498,7 +416,8 @@ class _Renderer:
 
     def c_Card(self, cid, comp, ctx, depth, stack):
         color = str(self._ext(comp).get("color") or "")
-        if color and _HEX_COLOR.match(color) and self.mode == "message" and not self.safe and not self._in_attachment:
+        if color and _HEX_COLOR.match(color) and self.mode == "message" and not self.safe and not self._in_attachment \
+                and not self._nested:
             # A Card with a colour (``@metadata.extensions.slack.color``) becomes a legacy attachment
             # with a colour bar, when it sits at the end of the message (see _finalize_attachments).
             self.blocks.append({"type": "_attach_start", "color": color if color.startswith("#") else "#" + color})
@@ -531,6 +450,11 @@ class _Renderer:
             for kid, kctx in kids:
                 self.node(kid, kctx, depth + 1, stack)
             return
+        weighted = any((self.components.get(k) or {}).get("weight") is not None for k, _ in kids)
+        plain_texts = all(k == "Text" for k in kinds) and not weighted and not comp.get("justify")
+        if (self._native(comp) or self._ext(comp).get("layout") is True) and not plain_texts \
+                and self._row_layout(cid, comp, kids, ctx, depth, stack):
+            return  # a real side-by-side layout block (Slack catalog)
         if len(kids) >= 2 and all(k == "Image" for k in kinds) and \
                 any(self.components[k].get("variant") not in ("icon", "avatar") for k, _ in kids):
             # Image gallery: one full-size image block per picture, titled with its description.
@@ -627,9 +551,10 @@ class _Renderer:
 
     def c_Modal(self, cid, comp, ctx, depth, stack):
         """Modal: the trigger renders in the card and opens a real Slack modal (``views.open``)
-        holding the content. Inside a modal, a nested Modal's content is shown inline."""
+        holding the content. Inside a modal, a nested Modal's trigger pushes a second view
+        (``views.push``; ``@metadata.extensions.slack.push: false`` shows the content inline)."""
         content = comp.get("content")
-        if self.mode == "modal":
+        if self.mode == "modal" and (not self.interactive or self._ext(comp).get("push") is False):
             if content is not None:
                 self.blocks.append({"type": "divider"})
                 self.node(str(content), ctx, depth + 1, stack)
@@ -676,7 +601,8 @@ class _Renderer:
         elif hint == "caption":
             self.blocks.append({"type": "context", "elements": [
                 {"type": "mrkdwn", "text": clip(md_to_mrkdwn(raw) or " ", MAX_SECTION_TEXT)}]})
-        elif (self.mode == "message" and not self.safe and not self._in_attachment and "\n" in raw.strip()
+        elif (self.mode == "message" and not self.safe and not self._in_attachment and not self._nested
+              and "\n" in raw.strip()
               and _BLOCK_MARKDOWN.search(raw) and self._md_chars + len(raw) <= MAX_MARKDOWN_CHARS):
             # Lists, quotes, code fences, tables: Slack's markdown block renders them natively.
             self._md_chars += len(raw)
@@ -764,11 +690,15 @@ class _Renderer:
                 button["url"] = clip(url, 3000)
         value = json.dumps({"c": cid, "p": ctx.path}, ensure_ascii=False, separators=(",", ":"))
         button["value"] = value if len(value) <= MAX_BUTTON_VALUE else json.dumps({"c": cid})[:MAX_BUTTON_VALUE]
-        style = comp.get("variant") or comp.get("style")
+        ext = self._ext(comp)
+        style = ext.get("style") or comp.get("variant") or comp.get("style")
         if style == "primary" or comp.get("primary") is True:
             button["style"] = "primary"
         elif style == "danger":
             button["style"] = "danger"
+        conf = self._confirm(ext.get("confirm"), ctx)
+        if conf:
+            button["confirm"] = conf
         elif style == "borderless":
             button["_borderless"] = True  # may collapse into an overflow menu (see _merge_list)
         self.buttons[action_id] = {"component": cid, "scope": ctx.path}
@@ -987,7 +917,8 @@ class _Renderer:
         columns = [c for c in comp.get("columns") or [] if isinstance(c, dict)][:MAX_TABLE_COLUMNS]
         rows = self.ev.resolve(comp.get("rows"), ctx)
         rows = rows if isinstance(rows, list) else []
-        header = [plain(self._str(c.get("label"), ctx)) for c in columns]
+        # ``header`` is the A2UI Composer Slack sample's spelling of ``label``.
+        header = [plain(self._str(c.get("label", c.get("header")), ctx)) for c in columns]
         body = []
         for row in rows[: MAX_TABLE_ROWS - 1]:
             if isinstance(row, dict):
@@ -998,9 +929,12 @@ class _Renderer:
             self.warnings.append(f"{cid}: table cut to {MAX_TABLE_ROWS - 1} rows")
         self._fallback(comp, ctx, " | ".join(header))
         aligns = [str(c.get("align") or "left") for c in columns]
-        self._table(header, body, aligns)
+        self._table(header, body, aligns, wrap=[c.get("wrap") is True for c in columns],
+                    numeric=[c.get("type") == "number" for c in columns])
 
-    def _table(self, header: list[str], body: list[list[str]], aligns: list[str]) -> None:
+    def _table(self, header: list[str], body: list[list[str]], aligns: list[str],
+               wrap: Optional[list[bool]] = None, numeric: Optional[list[bool]] = None) -> None:
+        """blocks/table-block: ≤100 rows × 20 cells, 10,000 chars, ``column_settings`` align / is_wrapped."""
         width = max([len(header)] + [len(r) for r in body] or [0])
         if width == 0:
             return
@@ -1015,16 +949,28 @@ class _Renderer:
             return
         self._tables += 1
 
-        def cell(text: str, bold: bool = False) -> dict:
+        def cell(text: str, bold: bool = False, col: int = 0) -> dict:
+            if numeric and col < len(numeric) and numeric[col] and not bold:
+                try:
+                    return {"type": "raw_number", "value": float(text) if "." in text else int(text), "text": text}
+                except ValueError:
+                    pass
             if bold:
                 return {"type": "rich_text", "elements": [{"type": "rich_text_section", "elements": [
                     {"type": "text", "text": text or " ", "style": {"bold": True}}]}]}
             return {"type": "raw_text", "text": text or " "}
 
         block: Block = {"type": "table", "rows": [[cell(t, bold=bool(header)) for t in grid[0]]] +
-                        [[cell(t) for t in r] for r in grid[1:]]}
-        if any(a != "left" for a in aligns):
-            block["column_settings"] = [{"align": a if a in ("left", "center", "right") else "left"} for a in aligns]
+                        [[cell(t, col=i) for i, t in enumerate(r)] for r in grid[1:]]}
+        wrap = wrap or []
+        if any(a != "left" for a in aligns) or any(wrap):
+            settings = []
+            for i, a in enumerate(aligns):
+                s: dict = {"align": a if a in ("left", "center", "right") else "left"}
+                if i < len(wrap) and wrap[i]:
+                    s["is_wrapped"] = True
+                settings.append(s)
+            block["column_settings"] = settings
         self.blocks.append(block)
 
     # post-processing ---------------------------------------------------------------
@@ -1046,8 +992,12 @@ class _Renderer:
                 continue
             self.live.append(block_id)
             if block.get("type") == "input":
-                block["dispatch_action"] = True
                 element = block.get("element") or {}
+                if element.get("type") != "file_input":
+                    block["dispatch_action"] = True
+                if element.get("type") == "file_input":   # input-block: dispatch_action is incompatible
+                    self.live.remove(block_id)
+                    continue
                 if element.get("type") in ("plain_text_input", "number_input", "email_text_input", "url_text_input"):
                     element["dispatch_action_config"] = {"trigger_actions_on": ["on_enter_pressed"]}
 
@@ -1126,45 +1076,48 @@ class _Renderer:
                        for b in blocks if b.get("type") != "_attach_end"]
 
     def _enforce_limits(self) -> None:
-        limit = MAX_MODAL_BLOCKS if self.mode == "modal" else MAX_BLOCKS
-        if len(self.blocks) <= limit:
+        # Child blocks of layout / container blocks count toward the surface limit (blocks/layout-block).
+        limit = MAX_MODAL_BLOCKS if self.mode in ("modal", "home") else MAX_BLOCKS
+        total = sum(block_weight(b) for b in self.blocks)
+        if total <= limit:
             return
-        interactive = {"actions", "input"}
-        excess = len(self.blocks) - (limit - 1)
+        excess = total - (limit - 1)
         keep = list(self.blocks)
         # Drop non-interactive blocks from the end first: buttons and inputs carry the reply path.
         for i in range(len(keep) - 1, -1, -1):
             if excess <= 0:
                 break
-            if keep[i].get("type") not in interactive:
-                keep.pop(i)
-                excess -= 1
-        if excess > 0:  # still too many: hard cut
-            keep = keep[: limit - 1]
+            if not has_interactive(keep[i]):
+                excess -= block_weight(keep.pop(i))
+        while excess > 0 and keep:  # still too many: hard cut
+            excess -= block_weight(keep.pop())
         dropped = len(self.blocks) - len(keep)
         self.warnings.append(f"block limit: dropped {dropped} block(s)")
-        for bid in [b for b in self.inputs if b not in {blk.get("block_id") for blk in keep}]:
+        kept_json = json.dumps(keep, ensure_ascii=False)
+        for bid in [b for b in self.inputs if json.dumps(b, ensure_ascii=False) not in kept_json]:
             self.inputs.pop(bid, None)
-        kept_actions = {el.get("action_id") for blk in keep if blk.get("type") == "actions" for el in blk["elements"]}
-        for aid in [a for a in self.buttons if a not in kept_actions]:
+        for aid in [a for a in self.buttons if json.dumps(a, ensure_ascii=False) not in kept_json]:
             self.buttons.pop(aid, None)
         keep.append({"type": "context", "elements": [
-            {"type": "mrkdwn", "text": f"…{dropped} block(s) omitted (Slack allows 50 per message)"}]})
+            {"type": "mrkdwn", "text": f"…{dropped} block(s) omitted (Slack allows {limit} per {'view' if limit > MAX_BLOCKS else 'message'})"}]})
         self.blocks = keep
 
 
 def render_surface(surface: dict, *, interactive: bool = True, footer: Optional[str] = None,
-                   safe: bool = False, validate: bool = False) -> Rendered:
+                   safe: bool = False, validate: bool = False, mode: str = "message") -> Rendered:
     """Render one A2UI surface. ``interactive=False`` drops buttons and shows inputs as text
-    (a card whose answer is in flight). ``footer`` (mrkdwn) is appended as a context line."""
+    (a card whose answer is in flight). ``footer`` (mrkdwn) is appended as a context line.
+    ``mode``: ``message`` (default) or ``home`` (an App Home view: 100 blocks, view-only blocks)."""
     try:
-        rendered = _Renderer(surface if isinstance(surface, dict) else {}, interactive, safe=safe, validate=validate).run()
+        rendered = _Renderer(surface if isinstance(surface, dict) else {}, interactive, mode=mode, safe=safe,
+                             validate=validate).run()
     except Exception as exc:  # pragma: no cover - last-resort degrade
         rendered = Rendered([{"type": "section", "text": {"type": "mrkdwn", "text": "⚠️ Could not render this A2UI card"}}],
                             "A2UI card", warnings=[f"render failed: {exc}"])
     if footer:
-        if len(rendered.blocks) >= MAX_BLOCKS:
-            rendered.blocks = rendered.blocks[: MAX_BLOCKS - 1]
+        cap = MAX_MODAL_BLOCKS if mode == "home" else MAX_BLOCKS
+        while rendered.blocks and sum(block_weight(b) for b in rendered.blocks) >= cap:
+            rendered.blocks.pop()
         rendered.blocks.append({"type": "context", "elements": [{"type": "mrkdwn", "text": clip(footer, MAX_SECTION_TEXT)}]})
         rendered.text = clip(f"{rendered.text} · {plain(footer)}", MAX_FALLBACK_TEXT)
     return rendered
@@ -1214,6 +1167,11 @@ def rich_text_to_text(value: Any) -> str:
     return "\n".join(block(e) for e in value.get("elements") or [] if isinstance(e, dict)).strip()
 
 
+# state.values keys of the id-valued selects (block-elements/select-menu-element, multi-select-menu-element)
+_ID_KINDS = {"user": "selected_user", "users": "selected_users", "conversation": "selected_conversation",
+             "conversations": "selected_conversations", "channel": "selected_channel", "channels": "selected_channels"}
+
+
 def apply_state_values(model: dict, inputs: dict[str, dict[str, str]], state_values: dict) -> dict:
     """Write Slack ``state.values`` (from a block_actions payload) into the data model at each
     input's bound path. Unknown blocks are ignored; returns the (mutated) model."""
@@ -1254,6 +1212,17 @@ def apply_state_values(model: dict, inputs: dict[str, dict[str, str]], state_val
                 continue
             from datetime import datetime, timezone
             value = datetime.fromtimestamp(int(ts), tz=timezone.utc).isoformat().replace("+00:00", "Z")
+        elif kind == "option":     # Select (static / external), single: the chosen value
+            opt = entry.get("selected_option")
+            value = opt.get("value") if isinstance(opt, dict) else ""
+        elif kind == "options":
+            value = [o.get("value") for o in entry.get("selected_options") or [] if isinstance(o, dict)]
+        elif kind in _ID_KINDS:      # users / conversations / channels selects: Slack ids
+            value = entry.get(_ID_KINDS[kind]) or ([] if kind.endswith("s") else "")
+        elif kind == "files":        # file_input (modal submission): file objects, trimmed
+            value = [{"id": f.get("id"), "name": f.get("name"), "mimetype": f.get("mimetype"),
+                      "url": f.get("url_private") or f.get("permalink")}
+                     for f in entry.get("files") or [] if isinstance(f, dict)]
         else:
             continue
         set_path(model, spec["path"], value)
@@ -1387,6 +1356,8 @@ class ModalView:
     submit: Optional[dict]          # {"component", "scope"} of the event button behind "Submit"
     check_failures: dict
     errors: list
+    modals: dict = field(default_factory=dict)   # nested Modal triggers (views.push)
+    auth: dict = field(default_factory=dict)     # AuthProvider value -> {"component", "scope"}
 
 
 def _modal_submit(r: "_Renderer", content_id: str, ctx: Ctx) -> Optional[tuple[str, str, str]]:
@@ -1456,7 +1427,8 @@ def render_modal(surface: dict, modal_id: str, scope: str = "", index: Optional[
                    "blocks": r.blocks, "private_metadata": metadata[:3000]}
     if notice is None and (submit or r.inputs):
         view["submit"] = _pt(submit["label"] if submit else "Done", MAX_VIEW_TEXT)
-    return ModalView(view, r.inputs, r.buttons, r.tabs, r.live, submit, r.check_failures, list(r.ev.errors))
+    return ModalView(view, r.inputs, r.buttons, r.tabs, r.live, submit, r.check_failures, list(r.ev.errors),
+                     modals=r.modals, auth=r.auth)
 
 
 def resolve_function_action(surface: dict, component_id: str, scope: str = "") -> tuple[Optional[dict], list[dict]]:

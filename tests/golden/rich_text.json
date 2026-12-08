@@ -1,0 +1,191 @@
+{
+  "text": "Hello in , bold both old code :wave: first link nested one two quoted print('hi') Due Nov 14",
+  "blocks": [
+    {
+      "type": "rich_text",
+      "elements": [
+        {
+          "type": "rich_text_section",
+          "elements": [
+            {
+              "type": "text",
+              "text": "Hello "
+            },
+            {
+              "type": "user",
+              "user_id": "U123"
+            },
+            {
+              "type": "text",
+              "text": " in "
+            },
+            {
+              "type": "channel",
+              "channel_id": "C456"
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "text",
+              "text": "bold ",
+              "style": {
+                "bold": true
+              }
+            },
+            {
+              "type": "text",
+              "text": "both",
+              "style": {
+                "bold": true,
+                "italic": true
+              }
+            },
+            {
+              "type": "text",
+              "text": " "
+            },
+            {
+              "type": "text",
+              "text": "old",
+              "style": {
+                "strike": true
+              }
+            },
+            {
+              "type": "text",
+              "text": " "
+            },
+            {
+              "type": "text",
+              "text": "code",
+              "style": {
+                "code": true
+              }
+            },
+            {
+              "type": "text",
+              "text": " "
+            },
+            {
+              "type": "emoji",
+              "name": "wave"
+            },
+            {
+              "type": "text",
+              "text": " "
+            },
+            {
+              "type": "broadcast",
+              "range": "here"
+            }
+          ]
+        },
+        {
+          "type": "rich_text_list",
+          "style": "bullet",
+          "elements": [
+            {
+              "type": "rich_text_section",
+              "elements": [
+                {
+                  "type": "text",
+                  "text": "first "
+                },
+                {
+                  "type": "link",
+                  "url": "https://a2ui.org",
+                  "text": "link"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "rich_text_list",
+          "style": "bullet",
+          "elements": [
+            {
+              "type": "rich_text_section",
+              "elements": [
+                {
+                  "type": "text",
+                  "text": "nested"
+                }
+              ]
+            }
+          ],
+          "indent": 1
+        },
+        {
+          "type": "rich_text_list",
+          "style": "ordered",
+          "elements": [
+            {
+              "type": "rich_text_section",
+              "elements": [
+                {
+                  "type": "text",
+                  "text": "one"
+                }
+              ]
+            },
+            {
+              "type": "rich_text_section",
+              "elements": [
+                {
+                  "type": "text",
+                  "text": "two"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "rich_text_quote",
+          "elements": [
+            {
+              "type": "text",
+              "text": "quoted"
+            }
+          ]
+        },
+        {
+          "type": "rich_text_preformatted",
+          "elements": [
+            {
+              "type": "text",
+              "text": "print('hi')"
+            }
+          ],
+          "language": "python"
+        },
+        {
+          "type": "rich_text_section",
+          "elements": [
+            {
+              "type": "text",
+              "text": "Due "
+            },
+            {
+              "type": "date",
+              "timestamp": 1700000000,
+              "format": "{date_short}",
+              "fallback": "Nov 14"
+            },
+            {
+              "type": "text",
+              "text": " "
+            },
+            {
+              "type": "color",
+              "value": "#ff0000"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

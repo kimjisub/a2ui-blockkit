@@ -1,0 +1,58 @@
+{
+  "text": "Latency",
+  "blocks": [
+    {
+      "type": "data_visualization",
+      "title": "Latency",
+      "chart": {
+        "type": "line",
+        "series": [
+          {
+            "name": "p50",
+            "data": [
+              {
+                "label": "Mon",
+                "value": 10
+              },
+              {
+                "label": "Tue",
+                "value": 12
+              },
+              {
+                "label": "Wed",
+                "value": 9
+              }
+            ]
+          },
+          {
+            "name": "p95",
+            "data": [
+              {
+                "label": "Mon",
+                "value": 35
+              },
+              {
+                "label": "Tue",
+                "value": 40
+              },
+              {
+                "label": "Wed",
+                "value": 38
+              }
+            ]
+          }
+        ],
+        "axis_config": {
+          "categories": [
+            "Mon",
+            "Tue",
+            "Wed"
+          ],
+          "x_label": "Day",
+          "y_label": "ms"
+        }
+      }
+    }
+  ],
+  "warnings": []
+}

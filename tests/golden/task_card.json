@@ -1,0 +1,44 @@
+{
+  "text": "Fetching weather (in_progress)",
+  "blocks": [
+    {
+      "type": "task_card",
+      "task_id": "t1",
+      "title": "Fetching weather",
+      "status": "in_progress",
+      "output": {
+        "type": "rich_text",
+        "elements": [
+          {
+            "type": "rich_text_section",
+            "elements": [
+              {
+                "type": "text",
+                "text": "Found data from "
+              },
+              {
+                "type": "text",
+                "text": "2",
+                "style": {
+                  "bold": true
+                }
+              },
+              {
+                "type": "text",
+                "text": " sources"
+              }
+            ]
+          }
+        ]
+      },
+      "sources": [
+        {
+          "type": "url",
+          "url": "https://weather.com/",
+          "text": "weather.com"
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}
