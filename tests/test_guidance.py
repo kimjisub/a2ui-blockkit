@@ -20,6 +20,7 @@ def test_guidance_full_and_compact(pkg):
     # the catalog listing of deferred-tool hosts shows the first sentence (≤60 chars): keep it keyword-rich
     first = tools.TOOL_DESCRIPTION.split(". ")[0]
     assert len(first) <= 60 and "Slack" in first and "cards" in first
+    assert len(tools.TOOL_DESCRIPTION) < 3800  # hosts append notes and cap descriptions near 4,000 chars
 
 
 @pytest.mark.parametrize("index", range(4))
