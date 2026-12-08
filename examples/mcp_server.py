@@ -50,7 +50,7 @@ from a2ui_blockkit.bolt import attach  # noqa: E402
 from a2ui_blockkit.protocols import requester_only  # noqa: E402
 from a2ui_blockkit.sinks import QueueSink  # noqa: E402
 from a2ui_blockkit.slack import SlackSdkClient  # noqa: E402
-from a2ui_blockkit.tools import CAPABILITIES_SCHEMA, RENDER_SCHEMA  # noqa: E402
+from a2ui_blockkit.tools import CAPABILITIES_SCHEMA, RENDER_SCHEMA, agent_guidance  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, stream=sys.stderr)  # stdout is the MCP channel
 
@@ -62,7 +62,9 @@ manager = SurfaceManager(SlackSdkClient(app.client), store=JsonFileStore(state) 
                          authorizer=lambda authority, user: (requester_only if authority.get("requester_id")
                                                              else anyone)(authority, user))
 attach(app, manager)
-mcp = FastMCP("a2ui-slack")
+# MCP server instructions reach the client's system prompt (Claude Code shows them every turn), so
+# the model knows when a card beats text even before it lists the tools.
+mcp = FastMCP("a2ui-slack", instructions=agent_guidance(compact=True))
 
 
 def _session(channel: Optional[str], thread_ts: Optional[str], user_id: Optional[str]) -> Session:

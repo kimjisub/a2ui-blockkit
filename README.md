@@ -202,6 +202,62 @@ Status: partial, verified against fakes only. `SurfaceManager(..., streaming=Fal
 | Inputs, selects, file input | written into the data model at their bound path and sent with the next action (bind them in `event.context`, or set `sendDataModel`) |
 | Functions no catalog implements | `callAgentFunction`; answer with `agentFunctionResponse` |
 
+## Getting agents to actually use it
+
+A renderer nobody calls is useless. Models fall back to text unless three things hold: they know
+the tool exists on every turn, they know *when* a card beats text, and the tool is in the list
+they actually see.
+
+**1. Put the "when" in the system prompt.** `agent_guidance(compact=True)` (≤3,500 chars,
+[`prompts/agent_guidance_compact.md`](src/a2ui_blockkit/prompts/agent_guidance_compact.md)) is
+written for that. Its core:
+
+```text
+Send a card when the reply is:
+- a choice or approval (2-5 options, confirm a risky step) -> Card with action Buttons;
+- a request for several values -> a form + one primary Button;
+- a comparison or numbers -> DataTable / Table, DataVisualization;
+- multi-step work -> Plan with tasks bound to the data model, updated as you go;
+- an alert or status -> Card / Section with a status emoji (Alert in modals);
+- several items to browse -> Carousel of Cards.
+Answer in plain text for facts, explanations, prose, chat, or a single yes/no you can just ask.
+Never post a card that only repeats your text; update the existing card instead of posting a new one.
+```
+
+**2. Keep the tools visible.** Register `RENDER_SCHEMA` and `CAPABILITIES_SCHEMA` as ordinary
+tools on every turn in Slack sessions. Hosts with lazy / deferred tool discovery (tool search)
+hide tools until the model searches for them, and a model that does not know a card is possible
+never searches. If your host defers them anyway, the system-prompt snippet must name the tool
+and say how to reach it; the tool description starts with a keyword-rich sentence ("Post
+interactive Slack cards: buttons, forms, tables, charts.") because deferred-tool listings often
+show only the first sentence.
+
+**3. Give the full guide on demand.** `a2ui_capabilities` returns `agentGuidance`
+([`prompts/agent_guidance.md`](src/a2ui_blockkit/prompts/agent_guidance.md)): the when / when-not
+table, an authoring cheat-sheet and four recipes (approval card, comparison table + chart,
+multi-field form, progress plan). Every recipe is rendered and linted in the test suite.
+
+| Host | How |
+|---|---|
+| Hermes Agent | [hermes-a2ui-slack](https://github.com/kimjisub/hermes-a2ui-slack) adds the compact guide as a system-prompt section for Slack sessions (setting `agent_guidance`, on by default). |
+| MCP (Claude Code, …) | `examples/mcp_server.py` passes the compact guide as the server `instructions`, which MCP clients add to the model's context. |
+| Your own loop / Bolt app | Append `agent_guidance(compact=True)` to the system prompt of Slack sessions and send both tool schemas every turn. |
+
+Cheat-sheet (the full one is in the guide):
+
+```json
+{"version": "1.0", "createSurface": {"surfaceId": "s1",
+  "catalogId": "https://github.com/kimjisub/a2ui-blockkit/catalogs/slack/v1/catalog.json",
+  "dataModel": {"id": 7},
+  "components": [
+    {"id": "root", "component": "Card", "title": "Approve invoice #7?", "actions": ["ok"]},
+    {"id": "ok", "component": "Button", "child": "ok_l", "variant": "primary",
+     "action": {"event": {"name": "approve", "context": {"id": {"@path": "/id"}}}}},
+    {"id": "ok_l", "component": "Text", "text": "Approve"}]}}
+```
+
+The press comes back as `[A2UI action] surface=s1 action=approve context={"id":7}`.
+
 ## Limits and fallbacks
 
 Every limit in `src/a2ui_blockkit/blockkit.py` cites its reference page. The renderer clips text,

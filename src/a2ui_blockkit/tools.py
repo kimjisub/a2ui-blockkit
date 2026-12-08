@@ -14,7 +14,7 @@ from . import catalog as _catalog
 RENDER_TOOL = "a2ui_render"
 CAPABILITIES_TOOL = "a2ui_capabilities"
 
-TOOL_DESCRIPTION = """Show an interactive card (A2UI v1.0) in the CURRENT Slack conversation, update it, and exchange function calls with it. Prefer a card over text for choices/approvals, forms with several fields, comparisons (tables, charts), progress/plans and alerts; answer simple questions in plain text.
+TOOL_DESCRIPTION = """Post interactive Slack cards: buttons, forms, tables, charts. Shows an A2UI v1.0 card in the CURRENT Slack conversation, updates it, and exchanges function calls with it. Use a card for choices/approvals, forms with several fields, comparisons (tables, charts), progress/plans and alerts; answer facts, explanations and chat in plain text.
 `messages`: A2UI envelopes, each {"version":"1.0", <one of>}:
 - createSurface {surfaceId, catalogId, components[], dataModel{}, sendDataModel?}: posts a card. An existing surfaceId is an INTEGRITY_ERROR; deleteSurface + createSurface in one call rebuilds it in place.
 - updateComponents {surfaceId, components[]} (merge by id) / updateDataModel {surfaceId, path (default "/"), value (null deletes)}: edit the same message.
@@ -80,11 +80,17 @@ CAPABILITY_NOTES = {
 }
 
 
-def agent_guidance() -> str:
-    """The authoring guide for models (``prompts/agent_guidance.md``): when to emit a card,
-    a cheat-sheet and recipes. Hosts inject it into the system prompt or a per-turn context."""
+GUIDANCE_COMPACT_MAX_CHARS = 3500   # fits host system-prompt section budgets (e.g. 4,000 chars)
+
+
+def agent_guidance(compact: bool = False) -> str:
+    """The authoring guide for models. ``compact=False``: ``prompts/agent_guidance.md`` (when to
+    emit a card, cheat-sheet, recipes; returned by ``a2ui_capabilities``). ``compact=True``:
+    ``prompts/agent_guidance_compact.md`` (≤ :data:`GUIDANCE_COMPACT_MAX_CHARS`), meant for a
+    system prompt so the model knows the tool exists and when to use it on every turn."""
+    name = "prompts/agent_guidance_compact.md" if compact else "prompts/agent_guidance.md"
     try:
-        return resources.files(__package__).joinpath("prompts/agent_guidance.md").read_text(encoding="utf-8")
+        return resources.files(__package__).joinpath(name).read_text(encoding="utf-8")
     except (FileNotFoundError, OSError):  # pragma: no cover - packaging error
         return ""
 
