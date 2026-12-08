@@ -37,6 +37,10 @@ Icon               emoji
 Video              video block (``slack.embed`` + posterUrl) or a link with a thumbnail
 AudioPlayer        section with a link
 Table (Slack)      table block (one per message; monospace grid otherwise)
+Slack catalog      Card, Carousel, Container, Layout, Section, Header, Markdown, RichText,
+                   Context, ContextActions, Alert, DataTable, DataVisualization, TaskCard,
+                   Plan, AuthProvider, File, Video, Select, Overflow, WorkflowButton,
+                   FileInput: see slack_blocks.py (one method per component, doc cited)
 anything else      context placeholder "⚠️ unsupported component"
 =================  ==================================================================
 
@@ -621,6 +625,10 @@ class _Renderer(SlackBlocksMixin):
         url = self._str(comp.get("url"), ctx)
         a11y = self._a11y(comp, ctx)
         alt = clip(a11y["label"] or a11y["description"] or self._str(comp.get("description"), ctx) or "image", 2000)
+        slack_file = self._image_element(url, alt, self._ext(comp).get("slackFile")) if self._ext(comp).get("slackFile") else None
+        if slack_file:  # composition-objects/slack-file-object: an image already uploaded to Slack
+            self.blocks.append(dict(slack_file, type="image"))
+            return
         if not url.startswith(("http://", "https://")):
             self._context(f"🖼️ {esc(alt)}")
             return

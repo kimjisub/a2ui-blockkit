@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from .catalog import BASIC_CATALOG_ID, COMPOSER_SLACK_CATALOG_ID, LEGACY_SLACK_CATALOG_ID, SLACK_CATALOG_ID
 from .core import AgentEvent, Session, SlackOps
+from .lint import lint_blocks
 from .manager import InteractionResult, SurfaceManager
 from .protocols import AgentSink, AllowList, Authorizer, SlackClient, SurfaceStore, anyone, requester_only
 from .renderer import ACTION_PREFIX, MODAL_CALLBACK, Rendered, render_modal, render_surface
@@ -33,5 +34,5 @@ __all__ = [
     "LEGACY_SLACK_CATALOG_ID", "MODAL_CALLBACK", "RENDER_SCHEMA", "RENDER_TOOL", "SLACK_CATALOG_ID", "AgentEvent",
     "AgentSink", "AllowList", "Authorizer", "InteractionResult", "JsonFileStore", "MemoryStore", "Rendered",
     "Session", "SlackClient", "SlackOps", "SurfaceManager", "SurfaceStore", "agent_guidance", "anyone",
-    "capabilities", "render_modal", "render_surface", "requester_only", "tool_result", "__version__",
+    "capabilities", "lint_blocks", "render_modal", "render_surface", "requester_only", "tool_result", "__version__",
 ]

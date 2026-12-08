@@ -22,8 +22,9 @@ TOOL_DESCRIPTION = """Show an interactive card (A2UI v1.0) in the CURRENT Slack 
 - callRendererFunction {functionCallId, callFunction{@call, catalogId, args}}: Slack catalog notify / copyText / getDataModel; the answer is a rendererFunctionResponse in the result.
 - agentFunctionResponse {functionCallId, value | error{code,message}}: answer a callAgentFunction.
 Components: FLAT list, each {id, component}; one id is "root"; children are ids. Values: literals, {"@path":"/x"} (relative in list templates), {"@call":fn,"args":{}}: formatString ("Hi ${/name}"), formatNumber, formatCurrency, formatDate (TR35), pluralize, and/or/not.
-Basic catalog: Text (markdown; "# x" header; caption), Column, Row, List (template {componentId,path}), Card, Divider, Image, Icon, Video, AudioPlayer, Button {child, variant primary|default|borderless, action {event{name,context}} | {functionCall}}, TextField (shortText|longText|number|obscured), CheckBox, ChoicePicker, Slider, DateTimeInput, Tabs (real tab bar, local switching), Modal {trigger, content} (a Slack modal; its primary button is Submit). Slack catalog (a2ui_capabilities): Table {columns, rows}.
-@checks on inputs/buttons (required, regex, length, numeric, email...) block the press with inline errors. @accessibility maps to Slack labels and alt text. Optional @metadata.extensions.slack: color (Card colour bar), embed (Video block), inputType email|url|rich_text.
+Basic catalog: Text (markdown; "# x" header; caption), Column, Row, List (template {componentId,path}), Card, Divider, Image, Icon, Video, AudioPlayer, Button {child, variant primary|default|borderless, action {event{name,context}} | {functionCall}}, TextField (shortText|longText|number|obscured), CheckBox, ChoicePicker, Slider, DateTimeInput, Tabs (real tab bar, local switching), Modal {trigger, content} (a Slack modal; its primary button is Submit; a Modal inside a modal pushes a view).
+Slack catalog (catalogId https://github.com/kimjisub/a2ui-blockkit/catalogs/slack/v1/catalog.json; includes every basic component; details via a2ui_capabilities): Card {title, subtitle, body, heroImage, actions[≤3 Button ids]}, Carousel {children: Cards ≤10}, Section {text, fields[], accessory}, Header, Markdown, RichText {text: markdown + <@U…> mentions}, Context, Alert {text, level}, Container {title, children}, Layout {rows:[{items:[{child, width, align}]}]} (a Row with weights/justify is a real side-by-side layout), Table / DataTable {caption, columns[{label,key,type}], rows, pageSize, action (row button)}, DataVisualization {title, chartType pie|bar|area|line, segments | categories+series}, Plan {title, tasks} / TaskCard (live progress; update with updateDataModel), ContextActions {children: FeedbackButtons {action} / IconButton}, Select {kind static|external|users|conversations|channels, multi, value}, Overflow {children: Buttons}, WorkflowButton, FileInput (modals), AuthProvider (modals/App Home), Video {embed}, File.
+@checks on inputs/buttons (required, regex, length, numeric, email...) block the press with inline errors. @accessibility maps to Slack labels and alt text. Optional @metadata.extensions.slack: color (Card colour bar), style danger + confirm {title,text,confirm,deny} (Button), inputType email|url|rich_text (TextField), stream false (Plan), native false (classic blocks only).
 A function no catalog implements (e.g. {"@call":"verifyProvider"}) is yours: bindings and checks using it, or a Button functionCall, produce callAgentFunction (in this result, or delivered later as "[A2UI callAgentFunction] {...}"); answer with agentFunctionResponse.
 A press arrives as "[A2UI action] surface=<id> action=<name> context=<json>" (plus dataModel if sendDataModel); bind inputs into event.context to receive them. The card then freezes until you update or delete it. Inputs that other components read re-render locally on change.
 Errors come back as A2UI error messages (VALIDATION_FAILED with a JSON pointer, INTEGRITY_ERROR, CATALOG_NOT_FOUND, EXPRESSION_ERROR); invalid envelopes are skipped, the rest apply.
@@ -64,10 +65,16 @@ CAPABILITY_NOTES = {
                   "blocks and elements (see inlineCatalogs)",
     "functions": "basic catalog: all 14 (rendererOnly); Slack catalog: notify, copyText (rendererOrAgent), "
                  "getDataModel (agentOnly); any other function is an agent function (callAgentFunction)",
-    "extensions": "@metadata.extensions.slack: color (Card), embed (Video), inputType email|url|rich_text "
-                  "(TextField), confirm (Button confirmation dialog)",
-    "limits": "50 blocks per message (100 in modals and App Home), 75-char button labels, 3000-char text sections, "
-              "12,000 markdown chars, 100 select options, one table per message (100 rows x 20 columns)",
+    "extensions": "@metadata.extensions.slack: color (Card colour bar), style danger and confirm (Button), "
+                  "inputType email|url|rich_text (TextField), slackFile {id|url} (Image), push false (nested Modal "
+                  "inline), stream false (Plan / TaskCard), native true|false (new Slack blocks on/off), layout true "
+                  "(side-by-side Row in the basic catalog)",
+    "surfaces": "messages (chat.postMessage / chat.update, chat.*Stream for Plan roots), modals (views.open / "
+                "update / push), App Home (views.publish) when the host creates a home session",
+    "limits": "50 blocks per message (100 in modals and App Home; layout / container children count), 75-char button "
+              "labels, 3000-char text sections, 12,000 markdown chars, 100 select options, one table per message (100 "
+              "rows x 20 columns), data table 200 rows / 20,000 chars, 2 charts per message, 10 carousel cards, 3 card "
+              "actions, 5 layout rows x 3 items, 10 container children, 50 plan tasks",
     "inputs": "input values reach the agent with a button press (in the action context or sendDataModel); "
               "inputs that other components read re-render the card locally on change",
 }
