@@ -51,13 +51,15 @@ Slack 카탈로그에서는 기본 `Card`가 내용이 맞으면 `card` 블록�
 
 ## 지원 범위 요약
 
-블록 23종, 요소 13종, 구성 객체 8종, 스트리밍을 합친 45개 항목 중 38개 완전 지원, 6개 부분 지원,
+블록 23종, 요소 13종, 구성 객체 8종, 스트리밍을 합친 45개 항목 중 37개 완전 지원, 7개 부분 지원,
 1개 미지원입니다.
 
 - 부분 지원: Alert(Slack이 모달에서만 지원), Auth provider(모달과 App Home만, URL을 쓰려면 앱
   manifest의 `features.user_connections` 필요), Layout(구형 클라이언트용 `fallback` 배열을 보내지
-  않음, 모바일은 세로로 쌓임), Video(앱에 `links.embed:write`와 unfurl 도메인 필요), Workflow
-  button(Workflow Builder 링크 트리거 필요, 에이전트에게 이벤트가 가지 않음), 스트리밍(가짜
+  않음, 모바일은 세로로 쌓임), Video(앱에 `links.embed:write`와 unfurl 도메인 필요), Rich-text 입력(모달과 App
+  Home에서만, 메시지에서는 Slack이 거부하므로 여러 줄 텍스트 입력으로 대신), Workflow button(Workflow
+  Builder 링크 트리거 `https://slack.com/shortcuts/Ft…/…`만, 다른 URL은 링크 버튼으로 대신,
+  에이전트에게 이벤트가 가지 않음), 스트리밍(가짜
   클라이언트로만 검증).
 - 미지원: File 블록. Slack 문서에 따르면 앱이 직접 넣을 수 없는 블록이라 링크 한 줄로 대신합니다.
 
@@ -83,10 +85,15 @@ Hermes Agent에서는 [hermes-a2ui-slack](https://github.com/kimjisub/hermes-a2u
 ## 검증 상태
 
 모든 컴포넌트에 기대 출력(golden JSON)이 있고 Slack 문서의 한도 검사(`lint_blocks`)를 통과합니다.
-클릭 흐름은 가짜 Slack 클라이언트로 시험합니다. 테스트는 실제 Slack API를 부르지 않으므로 card,
-carousel, container, layout, data table, data visualization, context actions, alert, auth
-provider, plan, task card와 스트리밍 호출은 golden JSON으로만 검증했고 Slack이 실제로 받아 주는지는
-아직 확인하지 않았습니다.
+클릭 흐름은 가짜 Slack 클라이언트로 시험합니다. 테스트는 실제 Slack API를 부르지 않습니다.
+
+실제 Slack 수락 검사는 `scripts/live_post_goldens.py`가 합니다. 메시지 golden 전부(`modal_*` 제외)를
+`chat.postMessage`로 실제 채널에 올리고 결과를 `results.json`에 남깁니다. 2026-12-09에 0.1.0
+golden 29개를 올렸을 때 26개가 받아들여져 데스크톱에서 그대로 그려졌고, 거부된 3개(메시지 안의
+`rich_text_input`, 가짜 워크플로 트리거 URL, Slack이 내려받지 못한 이미지)를 0.1.1에서 고쳤습니다.
+Slack이 거부하면 `response_metadata`의 json-pointer가 가리키는 요소만 바꿔 한 번 다시 보내고(이미지는
+대체 텍스트, 워크플로 버튼은 링크 버튼), 그래도 안 되면 보수적인 블록으로 다시 그립니다. 모달, App
+Home, 버튼·입력 왕복, 스트리밍은 아직 가짜 클라이언트로만 검증했습니다.
 
 ## 라이선스
 

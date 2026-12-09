@@ -27,7 +27,7 @@ from .blockkit import (BLOCK_PREFIX, BUTTON_ACTION, INPUT_ACTION, MAX_ALERT_TEXT
                        MAX_LAYOUT_ITEMS, MAX_LAYOUT_ROWS, MAX_MARKDOWN_CHARS, MAX_OPTION_VALUE, MAX_OVERFLOW_OPTIONS,
                        MAX_PLACEHOLDER, MAX_PLAIN_LABEL, MAX_PLAN_TASKS, MAX_SECTION_TEXT, MAX_SELECT_OPTIONS,
                        MAX_TABLE_COLUMNS, MAX_TASK_SOURCES, MAX_URL, ACTION_PREFIX, Block, clip, confirm_object, esc,
-                       is_http_url, md_to_mrkdwn, mrkdwn, plain, pt, safe_id, section_blocks)
+                       is_http_url, is_workflow_trigger_url, md_to_mrkdwn, mrkdwn, plain, pt, safe_id, section_blocks)
 from .functions import Scope, join_path, to_bool, to_text
 
 WORKFLOW_ACTION = ACTION_PREFIX + "wf:"   # workflow buttons start a workflow; Slack handles them
@@ -871,15 +871,28 @@ class SlackBlocksMixin:
         if not url.startswith("https://"):
             self._context(f"⚠️ `{esc(cid)}`: a workflow button needs a link trigger URL")
             return
+        aid = self._uid(safe_id(WORKFLOW_ACTION, self._inst(cid, ctx)))
+        style = comp.get("variant") if comp.get("variant") in ("primary", "danger") else None
+        if self.safe or not is_workflow_trigger_url(url):
+            # Slack validates trigger URLs when the message is posted and rejects the whole message
+            # for an unknown one; conservative renders never risk it. A link button keeps the URL
+            # reachable (the a2ui:wf: action id is acked and ignored, like the workflow button).
+            if not self.safe:
+                self.warnings.append(f"{cid}: url is not a Workflow Builder link trigger "
+                                     "(https://slack.com/shortcuts/Ft…/…); rendered as a link button")
+            link: Block = {"type": "button", "text": pt(label), "action_id": aid, "url": clip(url, MAX_URL)}
+            if style:
+                link["style"] = style
+            self.blocks.append({"type": "actions", "elements": [link], "_merge": True})
+            return
         trigger: Block = {"url": clip(url, MAX_URL)}
         params = [{"name": str(p.get("name")), "value": to_text(self.ev.resolve(p.get("value"), ctx))}
                   for p in comp.get("inputs") or [] if isinstance(p, dict) and p.get("name")]
         if params:
             trigger["customizable_input_parameters"] = params
-        el: Block = {"type": "workflow_button", "text": pt(label), "action_id": self._uid(safe_id(WORKFLOW_ACTION, self._inst(cid, ctx))),
-                     "workflow": {"trigger": trigger}}
-        if comp.get("variant") in ("primary", "danger"):
-            el["style"] = comp["variant"]
+        el: Block = {"type": "workflow_button", "text": pt(label), "action_id": aid, "workflow": {"trigger": trigger}}
+        if style:
+            el["style"] = style
         self.blocks.append({"type": "actions", "elements": [el], "_merge": True})
 
     # Select / FileInput ---------------------------------------------------------------------------

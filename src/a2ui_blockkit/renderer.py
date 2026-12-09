@@ -793,7 +793,11 @@ class _Renderer(SlackBlocksMixin):
             if isinstance(value, (int, float)) and not isinstance(value, bool):
                 el["initial_value"] = str(value)
             kind = "number"
-        elif input_type == "rich_text" and variant in ("shortText", "longText") and not self.safe:
+        elif input_type == "rich_text" and variant in ("shortText", "longText") and self.mode != "message" \
+                and not self.safe:
+            # rich_text_input is accepted in modals and App Home only; Slack rejects it inside a
+            # message input block ("unsupported element: rich_text_element"), so messages (and safe
+            # renders) get a multiline plain-text input below.
             el = {"type": "rich_text_input"}
             if value not in (None, ""):
                 el["initial_value"] = {"type": "rich_text", "elements": [{"type": "rich_text_section", "elements": [
@@ -808,7 +812,7 @@ class _Renderer(SlackBlocksMixin):
                 el["initial_value"] = clip(to_text(value), 3000)
             kind = "text"
         else:
-            el = {"type": "plain_text_input", "multiline": variant == "longText"}
+            el = {"type": "plain_text_input", "multiline": variant == "longText" or input_type == "rich_text"}
             if value not in (None, ""):
                 el["initial_value"] = clip(to_text(value), 3000)
             kind = "text"
@@ -1193,7 +1197,9 @@ def apply_state_values(model: dict, inputs: dict[str, dict[str, str]], state_val
         if kind == "text":
             value: Any = entry.get("value") or ""
         elif kind == "rich_text":
-            value = rich_text_to_text(entry.get("rich_text_value"))
+            # a rich_text_input, or the plain_text_input it was replaced by after Slack refused it
+            value = rich_text_to_text(entry.get("rich_text_value")) if "rich_text_value" in entry \
+                else entry.get("value") or ""
         elif kind == "number":
             raw = entry.get("value")
             if raw in (None, ""):

@@ -6,7 +6,7 @@
       "elements": [
         {
           "type": "image",
-          "image_url": "https://example.com/a.png",
+          "image_url": "https://api.slack.com/img/blocks/bkb_template_images/beagle.png",
           "alt_text": "avatar"
         },
         {

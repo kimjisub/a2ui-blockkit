@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "a2ui-blockkit"
-version = "0.1.0"
+version = "0.1.1"
 description = "Render A2UI v1.0 (Agent-to-UI) surfaces as Slack Block Kit and route interactions back to the agent. Framework-agnostic."
 readme = "README.md"
 license = { text = "MIT" }

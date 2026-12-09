@@ -3,15 +3,15 @@
   "blocks": [
     {
       "type": "video",
-      "video_url": "https://www.youtube.com/embed/x",
-      "thumbnail_url": "https://i.ytimg.com/x.jpg",
+      "video_url": "https://www.youtube.com/embed/jNQXAC9IVRw",
+      "thumbnail_url": "https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg",
       "alt_text": "Demo",
       "title": {
         "type": "plain_text",
         "text": "Demo",
         "emoji": true
       },
-      "title_url": "https://www.youtube.com/watch?v=x",
+      "title_url": "https://www.youtube.com/watch?v=jNQXAC9IVRw",
       "description": {
         "type": "plain_text",
         "text": "Two minutes",

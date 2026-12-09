@@ -91,10 +91,23 @@ def test_typed_text_inputs(renderer):
         {"id": "x", "component": "TextField", "label": "Plain", "value": {"@path": "/x"}, **slack_ext(inputType="email")},
         data={"e": "a@b.co", "r": "draft"}))
     types = [b["element"]["type"] for b in out.blocks]
-    assert types == ["email_text_input", "url_text_input", "rich_text_input", "email_text_input"]
+    # Slack refuses rich_text_input inside a message ("unsupported element: rich_text_element")
+    assert types == ["email_text_input", "url_text_input", "plain_text_input", "email_text_input"]
     assert out.blocks[0]["element"]["initial_value"] == "a@b.co"
-    assert out.blocks[2]["element"]["initial_value"]["elements"][0]["elements"][0]["text"] == "draft"
-    assert out.inputs["a2ui:b:r"]["kind"] == "rich_text"
+    assert out.blocks[2]["element"] == {"type": "plain_text_input", "multiline": True, "initial_value": "draft",
+                                        "action_id": "a2ui:in:r"}
+    assert out.inputs["a2ui:b:r"]["kind"] == "text"
+    from a2ui_blockkit.lint import lint_blocks
+    assert lint_blocks(out.blocks, "message") == []
+    # App Home (and modals) keep the rich-text input
+    home = renderer.render_surface(surface(col("r"), {"id": "r", "component": "TextField", "label": "Notes",
+                                                      "value": {"@path": "/r"}, **slack_ext(inputType="rich_text")},
+                                           data={"r": "draft"}), mode="home")
+    assert home.blocks[0]["element"]["type"] == "rich_text_input"
+    assert home.blocks[0]["element"]["initial_value"]["elements"][0]["elements"][0]["text"] == "draft"
+    assert home.inputs["a2ui:b:r"]["kind"] == "rich_text"
+    assert lint_blocks(home.blocks, "home") == []
+    assert any("rich_text_input is not accepted in messages" in p for p in lint_blocks(home.blocks, "message"))
 
 
 def test_rich_text_state_is_folded_as_text(renderer):

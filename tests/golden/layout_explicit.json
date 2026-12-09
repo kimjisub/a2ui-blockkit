@@ -35,7 +35,7 @@
             {
               "block": {
                 "type": "image",
-                "image_url": "https://example.com/c.png",
+                "image_url": "https://api.slack.com/img/blocks/bkb_template_images/plants.png",
                 "alt_text": "chart"
               }
             }

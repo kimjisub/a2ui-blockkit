@@ -107,7 +107,8 @@ overrides this per component.
 
 Basic components also read `@metadata.extensions.slack`: `color` (Card colour bar), `style:
 "danger"` and `confirm {title, text, confirm, deny, style}` (Button), `inputType` email / url /
-rich_text (TextField), `slackFile {id|url}` (Image), `push: false` (nested Modal shown inline),
+rich_text (TextField; rich-text input in modals and App Home, a multiline plain-text input in
+messages, where Slack refuses `rich_text_input`), `slackFile {id|url}` (Image), `push: false` (nested Modal shown inline),
 `stream: false` (Plan / TaskCard), `layout: true` (side-by-side Row in the basic catalog).
 
 ## Block Kit coverage
@@ -150,7 +151,7 @@ restriction. **none**: cannot be produced; the fallback is named.
 | Button (primary, danger, url, confirm) | `Button` `variant`, `extensions.slack.style` / `confirm`, `openUrl` action | full | [button-element](https://docs.slack.dev/reference/block-kit/block-elements/button-element) |
 | Checkboxes | `CheckBox`, multi `ChoicePicker` (≤5 options) | full | [checkboxes-element](https://docs.slack.dev/reference/block-kit/block-elements/checkboxes-element) |
 | Date, time, datetime pickers | `DateTimeInput` | full | [date-picker-element](https://docs.slack.dev/reference/block-kit/block-elements/date-picker-element) |
-| Email, URL, number, plain-text, rich-text inputs | `TextField` (`inputType`, `variant`) | full | [plain-text-input-element](https://docs.slack.dev/reference/block-kit/block-elements/plain-text-input-element) |
+| Email, URL, number, plain-text, rich-text inputs | `TextField` (`inputType`, `variant`) | partial: rich-text input only in modals and App Home (Slack rejects it in messages with `unsupported element: rich_text_element`); messages get a multiline plain-text input | [plain-text-input-element](https://docs.slack.dev/reference/block-kit/block-elements/plain-text-input-element) |
 | Feedback buttons | `FeedbackButtons` | full | [feedback-buttons-element](https://docs.slack.dev/reference/block-kit/block-elements/feedback-buttons-element) |
 | File input | `FileInput` | full (modals only, Slack restriction; needs `files:read`) | [file-input-element](https://docs.slack.dev/reference/block-kit/block-elements/file-input-element) |
 | Icon button | `IconButton` (trash, the only icon Slack offers) | full | [icon-button-element](https://docs.slack.dev/reference/block-kit/block-elements/icon-button-element) |
@@ -159,7 +160,7 @@ restriction. **none**: cannot be produced; the fallback is named.
 | Radio buttons | single `ChoicePicker` (≤5 options) | full | [radio-button-group-element](https://docs.slack.dev/reference/block-kit/block-elements/radio-button-group-element) |
 | Select menus (static, external, users, conversations, channels) | `Select`, `ChoicePicker` (>5 options) | full (external options are served from the component's options on `block_suggestion`) | [select-menu-element](https://docs.slack.dev/reference/block-kit/block-elements/select-menu-element) |
 | Multi-select menus (all five) | `Select {multi: true}` | full | [multi-select-menu-element](https://docs.slack.dev/reference/block-kit/block-elements/multi-select-menu-element) |
-| Workflow button | `WorkflowButton` | partial: needs a Workflow Builder link trigger; Slack runs the workflow, so the agent gets no event | [workflow-button-element](https://docs.slack.dev/reference/block-kit/block-elements/workflow-button-element) |
+| Workflow button | `WorkflowButton` | partial: needs a Workflow Builder link trigger (`https://slack.com/shortcuts/Ft…/…`; Slack checks it at post time); any other URL, and every `safe` render, becomes a link button with a warning; Slack runs the workflow, so the agent gets no event | [workflow-button-element](https://docs.slack.dev/reference/block-kit/block-elements/workflow-button-element) |
 
 ### Composition objects
 
@@ -174,8 +175,8 @@ restriction. **none**: cannot be produced; the fallback is named.
 | Slack file object | `Image` `extensions.slack.slackFile` | full | [slack-file-object](https://docs.slack.dev/reference/block-kit/composition-objects/slack-file-object) |
 | Slack icon object | `Card.slackIcon` | full | [slack-icon-object](https://docs.slack.dev/reference/block-kit/composition-objects/slack-icon-object) |
 
-Totals over the 44 items above plus streaming: **38 full, 6 partial** (Alert, Auth provider,
-Layout, Video, Workflow button, streaming), **1 none** (File block).
+Totals over the 44 items above plus streaming: **37 full, 7 partial** (Alert, Auth provider,
+Layout, Video, rich-text input, Workflow button, streaming), **1 none** (File block).
 
 ### Streaming
 
@@ -263,19 +264,36 @@ The press comes back as `[A2UI action] surface=s1 action=approve context={"id":7
 Every limit in `src/a2ui_blockkit/blockkit.py` cites its reference page. The renderer clips text,
 cuts lists (with a warning in the tool reply) and keeps interactive blocks first when a message
 exceeds 50 blocks (100 in modals and App Home; layout and container children count). When Slack
-rejects a payload (`invalid_blocks` and similar), the surface is re-rendered once in `safe` mode
-with classic blocks only and stays in that mode.
+rejects a payload (`invalid_blocks` and similar), the renderer first reads the json-pointers in
+`response_metadata.messages` and replaces only the elements they name, then retries once: an image
+Slack could not download becomes its alt text (an image accessory or card hero image is dropped), a
+video whose thumbnail failed becomes a link, a refused workflow trigger becomes a link button, a
+`rich_text_input` becomes a multiline plain-text input (`a2ui_blockkit.repair`). Refused URLs are
+remembered on the surface record and stripped from later edits up front. If there is no usable
+pointer or the retry is refused too, the surface is re-rendered once in `safe` mode with classic
+blocks only and stays in that mode. Slack downloads every image URL when the message is posted, so
+an unreachable image would otherwise sink the whole card.
 
 ## Verification status
 
 Every component has a golden Block Kit fixture in `tests/golden/` and passes `lint_blocks`;
 interaction flows run against fake Slack clients. The test suite never calls the real Slack API.
-These are therefore verified only by golden JSON, not by Slack accepting them: card, carousel,
-container, layout, data table, data visualization, context actions, feedback and icon buttons,
-alert, auth provider, plan, task card, workflow button, file input, App Home publishing, nested
-`views.push`, external-select `block_suggestion`, and the `chat.startStream` / `appendStream` /
-`stopStream` flow. Classic blocks (section, actions, inputs, context, header, image, table,
-markdown, rich-text input, modals) keep the shapes the Hermes adapter has been posting to Slack.
+
+`scripts/live_post_goldens.py` is the live acceptance check: it posts every message golden
+(`modal_*` are views and are skipped) to a real channel with `chat.postMessage` and records Slack's
+answer per fixture in `results.json`:
+
+```bash
+SLACK_BOT_TOKEN=xoxb-... python scripts/live_post_goldens.py --channel C0123456789 [--thread-ts 1700000000.000100]
+```
+
+The 0.1.0 goldens were posted on 2026-12-09: 26 of 29 accepted and rendered natively in the
+desktop client. The three rejections — `rich_text_input` in a message, a made-up workflow trigger
+URL, an image URL Slack could not download — are what 0.1.1 fixes (above). Fixture images are real
+public Block Kit template images, and the fixtures carry no initial user / channel ids (made-up ids
+render as empty chips; hosts pass real ones). Still verified only against fakes: modals, App Home
+publishing, nested `views.push`, external-select `block_suggestion`, button and input round trips,
+and the `chat.startStream` / `appendStream` / `stopStream` flow.
 
 ## Development
 

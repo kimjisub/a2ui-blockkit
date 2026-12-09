@@ -13,11 +13,11 @@ import json
 import logging
 import time
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Awaitable, Callable, Optional
 
 from . import catalog as _catalog
-from . import streaming, validate
+from . import repair, streaming, validate
 from .functions import Evaluator, get_path, set_path, to_text
 from .stores import STATE_TTL_SECONDS, JsonFileStore, MemoryStore  # noqa: F401  (re-exported)
 from .renderer import (BUTTON_ACTION, INPUT_ACTION, MODAL_ACTION, TAB_ACTION, action_refs, apply_state_values,
@@ -629,9 +629,12 @@ def slack_error_code(exc: BaseException) -> str:
 
 
 async def write_card(slack: SlackOps, rec: dict, rendered: Any) -> tuple[dict, Any]:
-    """Post or edit *rec*'s message with *rendered*. If Slack rejects the rich blocks
-    (``invalid_blocks`` and friends: a markdown / table / video block or an attachment it will
-    not take here), re-render conservatively (``safe``) once, remember that on the record and retry."""
+    """Post or edit *rec*'s message with *rendered*. If Slack rejects the blocks (``invalid_blocks``
+    and friends), first repair just the elements its ``response_metadata`` json-pointers name (an
+    image Slack could not download, a workflow trigger it refused, ...) and retry once; if that is
+    not possible or fails too, re-render conservatively (``safe``) once, remember that on the record
+    and retry. URLs Slack refused are remembered (``rec["blocked_urls"]``) and stripped from later
+    renders of the surface up front."""
     async def send(r: Any) -> dict:
         kw: dict[str, Any] = {"text": r.text, "blocks": r.blocks}
         if r.attachments:
@@ -640,17 +643,36 @@ async def write_card(slack: SlackOps, rec: dict, rendered: Any) -> tuple[dict, A
             return await slack.update(channel=rec["channel"], ts=rec["ts"], **kw) or {}
         return await slack.post(channel=rec["channel"], thread_ts=rec.get("thread_ts") or None, **kw) or {}
 
+    def without_blocked(r: Any) -> Any:
+        blocks, notes = repair.strip_urls(r.blocks, rec.get("blocked_urls"))
+        return replace(r, blocks=blocks, warnings=r.warnings + notes) if notes else r
+
+    rendered = without_blocked(rendered)
     try:
         return await send(rendered), rendered
     except Exception as exc:
-        if rec.get("safe") or slack_error_code(exc) not in BLOCK_ERRORS:
+        if slack_error_code(exc) not in BLOCK_ERRORS:
             raise
-        rec["safe"] = True
-        safe = render_record(rec)
-        if not rec.get("frozen"):
-            rec["inputs"], rec["buttons"] = safe.inputs, safe.buttons
-        safe.warnings.append(f"Slack rejected the card ({slack_error_code(exc)}); re-rendered with conservative blocks")
-        return await send(safe), safe
+        err: Exception = exc
+    fixed = repair.repair_blocks(rendered.blocks, repair.pointer_errors(err))
+    if fixed is not None and fixed.urls:
+        rec["blocked_urls"] = sorted(set(rec.get("blocked_urls") or []) | fixed.urls)
+    if fixed is not None and fixed.complete:
+        patched = replace(rendered, blocks=fixed.blocks, warnings=rendered.warnings + fixed.notes)
+        try:
+            return await send(patched), patched
+        except Exception as exc:
+            if slack_error_code(exc) not in BLOCK_ERRORS:
+                raise
+            err = exc
+    if rec.get("safe"):
+        raise err
+    rec["safe"] = True
+    safe = without_blocked(render_record(rec))
+    if not rec.get("frozen"):
+        rec["inputs"], rec["buttons"] = safe.inputs, safe.buttons
+    safe.warnings.append(f"Slack rejected the card ({slack_error_code(err)}); re-rendered with conservative blocks")
+    return await send(safe), safe
 
 
 def home_view(key: str, rendered: Any) -> dict:

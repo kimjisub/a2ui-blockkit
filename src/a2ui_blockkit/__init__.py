@@ -27,7 +27,7 @@ from .stores import JsonFileStore, MemoryStore
 from .tools import (CAPABILITIES_SCHEMA, CAPABILITIES_TOOL, RENDER_SCHEMA, RENDER_TOOL, agent_guidance, capabilities,
                     tool_result)
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "ACTION_PREFIX", "BASIC_CATALOG_ID", "CAPABILITIES_SCHEMA", "CAPABILITIES_TOOL", "COMPOSER_SLACK_CATALOG_ID",

@@ -86,7 +86,8 @@
         "emoji": true
       },
       "element": {
-        "type": "rich_text_input",
+        "type": "plain_text_input",
+        "multiline": true,
         "action_id": "a2ui:in:rt"
       }
     },

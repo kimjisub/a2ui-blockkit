@@ -164,10 +164,6 @@
           "text": "Select…",
           "emoji": true
         },
-        "initial_users": [
-          "U1",
-          "U2"
-        ],
         "action_id": "a2ui:in:s4"
       }
     },
@@ -214,7 +210,6 @@
           "text": "Select…",
           "emoji": true
         },
-        "initial_channel": "C9",
         "action_id": "a2ui:in:s6"
       }
     }

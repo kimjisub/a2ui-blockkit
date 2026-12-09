@@ -14,6 +14,11 @@ GOLDEN = Path(__file__).resolve().parent / "golden"
 SLACK = "https://github.com/kimjisub/a2ui-blockkit/catalogs/slack/v1/catalog.json"
 COMPOSER = "https://a2ui-project.github.io/composer/catalogs/slack/v1"
 BASIC = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+# Real, publicly reachable images (Slack downloads every image URL at post time and rejects the
+# whole message if one fails), so the goldens can be posted as-is by scripts/live_post_goldens.py.
+IMG = "https://api.slack.com/img/blocks/bkb_template_images/"
+BEAGLE, PALM, WARN, PLANTS, BRIDGE = (IMG + n + ".png" for n in (
+    "beagle", "palmtree", "notificationsWarningIcon", "plants", "goldengate"))
 
 
 def S(*components, data=None, catalog=SLACK, sid="s1"):
@@ -48,29 +53,30 @@ CASES = {
         {"id": "sec2", "component": "Section", "text": "Pick an owner", "accessory": "owner"},
         {"id": "owner", "component": "Select", "kind": "users", "label": "Owner", "value": {"@path": "/owner"}},
         {"id": "sec3", "component": "Section", "text": "Logo", "accessory": "img"},
-        {"id": "img", "component": "Image", "url": "https://example.com/logo.png", "description": "logo"},
-        data={"owner": "U123"}),
+        {"id": "img", "component": "Image", "url": WARN, "description": "logo"}),
     "context": S(col("cx"), {"id": "cx", "component": "Context", "children": ["i", "t", "ic"]},
-                 {"id": "i", "component": "Image", "url": "https://example.com/a.png", "description": "avatar"},
+                 {"id": "i", "component": "Image", "url": BEAGLE, "description": "avatar"},
                  T("t", "Updated *now*"), {"id": "ic", "component": "Icon", "name": "info"}),
     "rich_text": S(col("rt"), {"id": "rt", "component": "RichText", "text": (
         "Hello <@U123> in <#C456>, **bold _both_** ~~old~~ `code` :wave: <!here>\n"
         "- first [link](https://a2ui.org)\n  - nested\n1. one\n2. two\n> quoted\n"
         "```python\nprint('hi')\n```\nDue <!date^1700000000^{date_short}|Nov 14> <color:#ff0000>")}),
     "card_native": S(col("c"), {"id": "c", "component": "Card", "title": "Lumon", "subtitle": "MDR", "body": "Refine the files.",
-                                "subtext": "updated today", "heroImage": {"url": "https://example.com/hero.png", "description": "hero"},
+                                "subtext": "updated today", "heroImage": {"url": PALM, "description": "hero"},
                                 "slackIcon": "rocket", "actions": ["ok", "no"]},
                      B("ok", "Open", "open", variant="primary"), BL("ok", "Open"), B("no", "Dismiss", "dismiss"), BL("no", "Dismiss")),
     "card_basic_inferred": S({"id": "root", "component": "Card", "child": "colm"},
                              {"id": "colm", "component": "Column", "children": ["t", "b", "img", "row"]},
                              T("t", "Trip to Lisbon", variant="h2"), T("b", "3 nights, 2 guests"),
-                             {"id": "img", "component": "Image", "url": "https://example.com/lisbon.jpg", "description": "Lisbon"},
+                             {"id": "img", "component": "Image", "url": BRIDGE, "description": "Lisbon"},
                              {"id": "row", "component": "Row", "children": ["ok"]}, B("ok", "Book", "book", variant="primary"),
                              BL("ok", "Book")),
     "card_basic_catalog_stays_classic": S({"id": "root", "component": "Card", "child": "t"}, T("t", "Plain card"), catalog=BASIC),
     "carousel": S({"id": "root", "component": "Carousel", "children": ["c1", "c2"]},
-                  {"id": "c1", "component": "Card", "title": "MDR", "body": "Blue badge", "actions": ["b1"]},
-                  {"id": "c2", "component": "Card", "title": "O&D", "body": "Green badge"},
+                  {"id": "c1", "component": "Card", "title": "MDR", "body": "Blue badge", "actions": ["b1"],
+                   "heroImage": {"url": BEAGLE, "description": "beagle"}},
+                  {"id": "c2", "component": "Card", "title": "O&D", "body": "Green badge",
+                   "heroImage": {"url": PALM, "description": "palm tree"}},
                   B("b1", "Go", "go"), BL("b1", "Go")),
     "container": S(col("ct"), {"id": "ct", "component": "Container", "title": "Bulk update", "subtitle": "2 records",
                                "collapsible": True, "width": "wide", "children": ["t1", "d", "row"]},
@@ -83,7 +89,7 @@ CASES = {
                                                                               {"child": "b", "width": "wide", "align": "end"}]},
                                                                    {"items": [{"child": "c"}]}]},
                          T("a", "*Status*\nGreen"), T("b", "*Owner*\nAda"), {"id": "c", "component": "Image",
-                                                                             "url": "https://example.com/c.png", "description": "chart"}),
+                                                                             "url": PLANTS, "description": "chart"}),
     "row_side_by_side": S({"id": "root", "component": "Row", "justify": "spaceBetween", "children": ["l", "r"]},
                           dict(T("l", "Left side"), weight=1), dict(T("r", "Right side"), weight=3)),
     "row_columns_with_headings": S({"id": "root", "component": "Row", "children": ["c1", "c2"]},
@@ -127,7 +133,7 @@ CASES = {
         BL("rm", "Delete"),
         {"id": "ov", "component": "Overflow", "children": ["o1", "o2"]}, B("o1", "Snooze", "snooze"), BL("o1", "Snooze"),
         B("o2", "Archive", "archive"), BL("o2", "Archive"),
-        {"id": "wf", "component": "WorkflowButton", "label": "Run triage", "url": "https://slack.com/shortcuts/Ft0123/abc",
+        {"id": "wf", "component": "WorkflowButton", "label": "Run triage", "url": "https://example.com/runbooks/triage",
          "inputs": [{"name": "ticket", "value": {"@path": "/t"}}], "variant": "primary"}, data={"t": "T-9"}),
     "selects_all_kinds": S(
         col("s1", "s2", "s3", "s4", "s5", "s6"),
@@ -143,7 +149,7 @@ CASES = {
          "filter": {"include": ["public", "private"], "excludeBotUsers": True}, "defaultToCurrentConversation": True},
         {"id": "s6", "component": "Select", "kind": "channels", "label": "Channel", "value": {"@path": "/ch"}},
         data={"region": "iad", "tags": ["ui"], "cust": "acme", "customers": [{"label": "Acme", "value": "acme"}],
-              "rev": ["U1", "U2"], "conv": "", "ch": "C9"}),
+              "conv": ""}),  # no initial user / channel ids: hosts pass real ones
     "inputs_all_types": S(
         col("t1", "t2", "t3", "t4", "t5", "rt", "cb", "radio", "d", "tm", "dt"),
         {"id": "t1", "component": "TextField", "label": "Name", "value": {"@path": "/name"}},
@@ -165,8 +171,9 @@ CASES = {
         data={"name": "Ada", "n": 3, "size": ["m"], "d": "2026-12-24", "tm": "09:30"}),
     "video_embed_and_link_file": S(
         col("v", "v2", "f"),
-        {"id": "v", "component": "Video", "url": "https://www.youtube.com/embed/x", "posterUrl": "https://i.ytimg.com/x.jpg",
-         "title": "Demo", "titleUrl": "https://www.youtube.com/watch?v=x", "description": "Two minutes", "providerName": "YouTube",
+        {"id": "v", "component": "Video", "url": "https://www.youtube.com/embed/jNQXAC9IVRw",
+         "posterUrl": "https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg", "title": "Demo",
+         "titleUrl": "https://www.youtube.com/watch?v=jNQXAC9IVRw", "description": "Two minutes", "providerName": "YouTube",
          "embed": True},
         {"id": "v2", "component": "Video", "url": "https://example.com/v.mp4", "title": "Raw file"},
         {"id": "f", "component": "File", "url": "https://example.com/r.pdf", "name": "report.pdf"}),

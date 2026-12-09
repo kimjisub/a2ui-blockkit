@@ -6,6 +6,11 @@
       "elements": [
         {
           "type": "card",
+          "hero_image": {
+            "type": "image",
+            "image_url": "https://api.slack.com/img/blocks/bkb_template_images/beagle.png",
+            "alt_text": "beagle"
+          },
           "title": {
             "type": "mrkdwn",
             "text": "MDR"
@@ -29,6 +34,11 @@
         },
         {
           "type": "card",
+          "hero_image": {
+            "type": "image",
+            "image_url": "https://api.slack.com/img/blocks/bkb_template_images/palmtree.png",
+            "alt_text": "palm tree"
+          },
           "title": {
             "type": "mrkdwn",
             "text": "O&amp;D"

@@ -5,7 +5,7 @@
       "type": "card",
       "hero_image": {
         "type": "image",
-        "image_url": "https://example.com/hero.png",
+        "image_url": "https://api.slack.com/img/blocks/bkb_template_images/palmtree.png",
         "alt_text": "hero"
       },
       "slack_icon": {

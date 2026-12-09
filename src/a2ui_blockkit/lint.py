@@ -15,7 +15,7 @@ from .blockkit import (MAX_ACTION_ELEMENTS, MAX_ALERT_TEXT, MAX_BLOCKS, MAX_CARD
                        MAX_DATA_TABLE_CHARS, MAX_DATA_TABLE_ROWS, MAX_FIELD_TEXT, MAX_FIELDS, MAX_HEADER_TEXT, MAX_ID,
                        MAX_LAYOUT_ITEMS, MAX_LAYOUT_ROWS, MAX_MARKDOWN_CHARS, MAX_MODAL_BLOCKS, MAX_OPTION_VALUE,
                        MAX_OVERFLOW_OPTIONS, MAX_PLAIN_LABEL, MAX_PLAN_TASKS, MAX_SECTION_TEXT, MAX_SELECT_OPTIONS,
-                       MAX_TABLE_CHARS, MAX_TABLE_COLUMNS, MAX_TABLE_ROWS)
+                       MAX_TABLE_CHARS, MAX_TABLE_COLUMNS, MAX_TABLE_ROWS, is_workflow_trigger_url)
 from .slack_blocks import CONTAINER_CHILDREN, LAYOUT_CHILDREN, block_weight
 
 CLASSIC = frozenset({"actions", "context", "divider", "header", "image", "input", "rich_text", "section", "video"})
@@ -64,6 +64,11 @@ def lint_blocks(blocks: list, surface: str = "message") -> list[str]:
             problems.append(f"{where}: more than {MAX_SELECT_OPTIONS} options")
         if t == "workflow_button" and not ((el.get("workflow") or {}).get("trigger") or {}).get("url"):
             problems.append(f"{where}: workflow_button needs workflow.trigger.url")
+        elif t == "workflow_button" and not is_workflow_trigger_url(el["workflow"]["trigger"]["url"]):
+            problems.append(f"{where}: workflow_button trigger url is not a Workflow Builder link trigger "
+                            "(Slack rejects the message with invalid trigger url)")
+        if t == "rich_text_input" and surface == "message":
+            problems.append(f"{where}: rich_text_input is not accepted in messages (modals and App Home only)")
         if t == "file_input" and surface != "modal":
             problems.append(f"{where}: file_input only works in modals")
 

@@ -72,29 +72,21 @@
           ]
         },
         {
-          "type": "workflow_button",
+          "type": "button",
           "text": {
             "type": "plain_text",
             "text": "Run triage",
             "emoji": true
           },
           "action_id": "a2ui:wf:wf",
-          "workflow": {
-            "trigger": {
-              "url": "https://slack.com/shortcuts/Ft0123/abc",
-              "customizable_input_parameters": [
-                {
-                  "name": "ticket",
-                  "value": "T-9"
-                }
-              ]
-            }
-          },
+          "url": "https://example.com/runbooks/triage",
           "style": "primary"
         }
       ],
       "block_id": "a2ui:b:act:ok"
     }
   ],
-  "warnings": []
+  "warnings": [
+    "wf: url is not a Workflow Builder link trigger (https://slack.com/shortcuts/Ft…/…); rendered as a link button"
+  ]
 }

@@ -44,7 +44,6 @@
           "text": "Select…",
           "emoji": true
         },
-        "initial_user": "U123",
         "action_id": "a2ui:in:owner"
       },
       "block_id": "a2ui:b:owner"
@@ -57,7 +56,7 @@
       },
       "accessory": {
         "type": "image",
-        "image_url": "https://example.com/logo.png",
+        "image_url": "https://api.slack.com/img/blocks/bkb_template_images/notificationsWarningIcon.png",
         "alt_text": "logo"
       }
     }

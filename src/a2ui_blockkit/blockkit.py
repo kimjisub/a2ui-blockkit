@@ -81,6 +81,15 @@ VIEW_ONLY = frozenset({"auth_provider"})   # modal + home
 
 Block = dict[str, Any]
 
+# Workflow Builder link triggers (block-elements/workflow-button-element, trigger-object): Slack
+# validates the trigger server-side and rejects the whole message ("invalid trigger url") for any
+# other URL, so only this shape becomes a workflow_button; anything else degrades to a link button.
+WORKFLOW_TRIGGER_URL = re.compile(r"^https://slack\.com/shortcuts/Ft[A-Z0-9]{6,}/[A-Za-z0-9]{6,}$")
+
+
+def is_workflow_trigger_url(url: Any) -> bool:
+    return isinstance(url, str) and bool(WORKFLOW_TRIGGER_URL.match(url))
+
 
 def esc(text: str) -> str:
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")

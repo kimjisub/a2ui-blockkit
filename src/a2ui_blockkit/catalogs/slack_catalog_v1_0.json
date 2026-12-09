@@ -808,7 +808,7 @@
         },
         "url": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Link trigger URL (https://slack.com/shortcuts/...)."
+          "description": "Workflow Builder link trigger URL (https://slack.com/shortcuts/Ft…/…). Slack checks it at post time; any other URL renders as a plain link button."
         },
         "inputs": {
           "type": "array",
